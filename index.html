@@ -168,7 +168,7 @@ td.r,th.r{text-align:right}
   </table></div>
 </section>
 
-<p class="mute note">ราคา Bid/Ask ปริมาณที่ราคานั้น และ Volume มาจากตลาดจริงแบบสด (Binance WebSocket และ Coinbase Exchange) ส่วนยอดเงินเป็นพอร์ตเดโม เริ่มต้น Exchange ละ 1,000 USD (500 USDT + ETH มูลค่า 500 USDT ณ ราคาตอนเริ่ม) ไม่มีการส่งคำสั่งจริงและไม่ต้องใช้ API key ระบบถือว่าคำสั่งติดที่ราคา Bid/Ask ที่ดีที่สุดหลังความหน่วงที่ตั้งไว้ และไม่เกินปริมาณที่แสดง ข้อมูลพอร์ตเก็บไว้ในเบราว์เซอร์นี้ และตัวเลขรายวันเริ่มนับใหม่ตอนเที่ยงคืน</p>
+<p class="mute note">ราคา Bid/Ask ปริมาณที่ราคานั้น และ Volume มาจากตลาดจริงแบบสด (Binance WebSocket และ Coinbase Exchange) ส่วนยอดเงินเป็นพอร์ตเดโม เริ่มต้น Exchange ละ 1,000 USD (500 USDT + ETH มูลค่า 500 USDT ณ ราคาตอนเริ่ม) ไม่มีการส่งคำสั่งจริงและไม่ต้องใช้ API key ระบบส่งคำสั่งเมื่อราคาทั้งสองฝั่งอายุไม่เกิน 2.5 วินาที และถือว่าคำสั่งติดที่ราคา Bid/Ask ที่ดีที่สุดหลังความหน่วงที่ตั้งไว้ ไม่เกินปริมาณที่แสดง ถ้าตอนนั้นกำไรสุทธิไม่ถึงเกณฑ์แล้วจะยกเลิกทั้งสองฝั่ง ข้อมูลพอร์ตเก็บไว้ในเบราว์เซอร์นี้ และตัวเลขรายวันเริ่มนับใหม่ตอนเที่ยงคืน</p>
 </main>
 
 <script>
@@ -183,13 +183,14 @@ const cfg=()=>({size:nv('size',5),minEdge:nv('minEdge'),rA:+$('feeA').value,bnb:
 const Q={A:{ts:0},B:{ts:0}};
 let S,running=true,busy=false,lastTrade=0,lastSave=0,lastP=0,lastD=0,view=null;
 
-function fresh(){return{day:today(),started:false,bal:{A:{usdt:0,eth:0},B:{usdt:0,eth:0}},initVal:0,net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,lastMiss:0,best:null,bestAt:0,log:[],pS:[],dS:[],pend:[]}}
+function fresh(){return{day:today(),started:false,bal:{A:{usdt:0,eth:0},B:{usdt:0,eth:0}},initVal:0,net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,lastCancel:0,lastMiss:0,best:null,bestAt:0,log:[],pS:[],dS:[],pend:[]}}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.bal&&j.started){S=Object.assign(fresh(),j);return}}catch(e){}S=fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const mid=()=>(Q.A.bid+Q.A.ask)/2;
 function value(){const m=mid();let v=S.bal.A.usdt+S.bal.B.usdt+(S.bal.A.eth+S.bal.B.eth)*m;for(const p of S.pend)v+=p.asset==='eth'?p.amt*m:p.amt;return v}
 function addLog(e){S.log.unshift(e);if(S.log.length>300)S.log.pop()}
 const live=k=>Q[k].bid>0&&Date.now()-Q[k].ts<6000;
+const sharp=k=>Q[k].bid>0&&Date.now()-Q[k].ts<2500;
 
 /* ราคาจริง: Binance */
 let wsA,iA=0;
@@ -201,7 +202,7 @@ function connA(){
   wsA.onclose=()=>{iA++;setTimeout(connA,3000)};
   wsA.onerror=()=>{try{wsA.close()}catch(e){}};
 }
-/* ราคาจริง: Coinbase Exchange (WebSocket ticker + ดึง order book ระดับ 1 ทุก 2 วินาที) */
+/* ราคาจริง: Coinbase Exchange (WebSocket ticker + ดึง order book ระดับ 1 ทุก 1 วินาที) */
 let wsB,prod='ETH-USDT';
 function connB(){
   const my=prod;
@@ -243,14 +244,17 @@ function transfer(why){
   save();return true;
 }
 
-function fill(X,Y,c){
+function fill(X,Y,c,need){
   busy=false;
-  if(!live('A')||!live('B')||!running)return;
+  if(!sharp('A')||!sharp('B')||!running)return;
   const ask=Q[X].ask,rX=X==='A'?(c.bnb?c.rA:0):c.rB;
   let q=Math.min(c.size/ask,Q[X].aq,Q[Y].bq,S.bal[Y].eth,S.bal[X].usdt/(ask*(1+rX)));
   q=Math.floor(q*1e5)/1e5;
   if(q*ask<5)return;
   const time=Date.now();lastTrade=time;
+  /* เช็คซ้ำ ณ ตอนคำสั่งติด: ถ้าส่วนต่างหายไปแล้ว ยกเลิกทั้งสองฝั่ง (เหมือนคำสั่ง Limit ที่ไม่ยอมรับราคาแย่กว่าที่ตั้ง) */
+  const chk=unit(X,Y,q,c),pct=chk.net/(chk.ask*q)*100;
+  if(pct<need){S.cancels++;if(time-S.lastCancel>30000){S.lastCancel=time;addLog({time,type:'miss',label:'ยกเลิก',detail:'ส่วนต่างหายก่อนคำสั่งติด (เหลือ '+sg(pct,3)+'%) ซื้อ '+NAME[X]+' @'+f(chk.ask)+' · ขาย '+NAME[Y]+' @'+f(chk.bid),qty:null,gross:null,cost:null,net:0})}return}
   if(Math.random()<c.legFail){
     const E=Math.random()<.5?X:Y,e=Q[E],r=E==='A'?c.rA:c.rB,fee=r*(e.ask+e.bid)*q,loss=(e.ask-e.bid)*q+fee;
     S.bal[E].usdt-=loss;S.net-=loss;S.fees+=fee;S.legLoss+=loss;S.fails++;
@@ -268,21 +272,21 @@ function evaluate(){
   const now=Date.now(),c=cfg();
   if(!live('A')||!live('B')){view=null;return render()}
   if(!S.started){const m=mid();for(const k of['A','B'])S.bal[k]={usdt:500,eth:500/m};S.started=true;S.day=today();S.initVal=value();save()}
-  if(S.day!==today()){Object.assign(S,{day:today(),net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,best:null,pS:[],log:[]});S.initVal=value()}
+  if(S.day!==today()){Object.assign(S,{day:today(),net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,best:null,pS:[],log:[]});S.initVal=value()}
   S.pend=S.pend.filter(p=>{if(p.at>now)return true;S.bal[p.to][p.asset]+=p.amt;addLog({time:now,type:'xf',label:'โอนถึงแล้ว',detail:f(p.amt,p.asset==='eth'?4:2)+' '+p.asset.toUpperCase()+' เข้า '+NAME[p.to],qty:null,gross:null,cost:null,net:0});return false});
   let best=null;
   for(const [X,Y] of [['A','B'],['B','A']]){const u=unit(X,Y,1,c);u.X=X;u.Y=Y;u.pct=u.net/u.ask*100;if(!best||u.net>best.net)best=u}
   if(S.best==null||best.pct>S.best){S.best=best.pct;S.bestAt=now}
   const {X,Y,ask}=best,qWant=c.size/ask;
-  const rebal=(S.bal[Y].eth-S.bal[X].eth)>2*qWant,need=rebal?0.001:c.minEdge;
+  const rebal=(S.bal[Y].eth-S.bal[X].eth)>2*qWant,need=c.minEdge;
   let status='wait';
-  if(running&&best.pct>=need){
+  if(running&&sharp('A')&&sharp('B')&&best.pct>=need){
     const rX=X==='A'?(c.bnb?c.rA:0):c.rB,inv=Math.min(S.bal[Y].eth,S.bal[X].usdt/(ask*(1+rX))),liq=Math.min(Q[X].aq,Q[Y].bq);
     if(inv*ask<5){status='block';
       if(now-S.lastMiss>30000){S.lastMiss=now;S.miss++;
         if(!(c.auto&&transfer('อัตโนมัติ')))addLog({time:now,type:'miss',label:'พลาดโอกาส',detail:'สินทรัพย์ไม่พอ: ต้องมี USDT ที่ '+NAME[X]+' และ ETH ที่ '+NAME[Y]+(S.pend.length?' (กำลังรอโอน)':''),qty:null,gross:best.gross,cost:null,net:0})}
     }else if(liq*ask<5)status='thin';
-    else{status='go';if(!busy&&now-lastTrade>1000&&Q.A.ts>lastTrade&&Q.B.ts>lastTrade){busy=true;setTimeout(()=>fill(X,Y,c),c.latency)}}
+    else{status='go';if(!busy&&now-lastTrade>1000&&Q.A.ts>lastTrade&&Q.B.ts>lastTrade){busy=true;setTimeout(()=>fill(X,Y,c,need),c.latency)}}
   }
   view={best,need,rebal,status};
   if(now-lastD>1000){lastD=now;S.dS.push(((Q.B.bid+Q.B.ask)/2/mid()-1)*100);if(S.dS.length>600)S.dS.shift()}
@@ -328,7 +332,7 @@ function render(){
   setN('kNet',sg(S.net,4)+' USDT',cls(S.net));
   $('kNetS').textContent='ส่วนต่างรวมก่อนหักต้นทุน '+sg(S.gross,4);
   $('kN').textContent=S.n;
-  $('kNS').textContent=(S.n?'ได้กำไร '+S.wins+' รอบ':'ยังไม่มีส่วนต่างที่คุ้มต้นทุน')+(S.fails?' · สำเร็จฝั่งเดียว '+S.fails:'')+(S.miss?' · ของไม่พอ '+S.miss:'');
+  $('kNS').textContent=(S.n?'ได้กำไร '+S.wins+' รอบ':'ยังไม่มีส่วนต่างที่คุ้มต้นทุน')+(S.fails?' · สำเร็จฝั่งเดียว '+S.fails:'')+(S.miss?' · ของไม่พอ '+S.miss:'')+(S.cancels?' · ยกเลิกเพราะส่วนต่างหาย '+S.cancels:'');
   $('kFee').textContent=f(S.fees+S.xfer,4)+' USDT';
   $('kFeeS').textContent='ค่าเทรด '+f(S.fees,4)+' · ค่าโยก '+f(S.xfer,4);
   setN('kBest',S.best==null?'–':sg(S.best,3)+'%',S.best==null?'':cls(S.best));
@@ -357,7 +361,7 @@ $('xfer').onclick=()=>{if(!S.started)return;if(!transfer('สั่งเอง'
 $('prod').onchange=()=>{prod=$('prod').value;$('prodLbl').textContent=prod.replace('-','/');Q.B={ts:0};S.dS=[];try{wsB.close()}catch(e){connB()}};
 window.addEventListener('resize',render);
 window.addEventListener('beforeunload',save);
-load();connA();connB();pollB();setInterval(pollB,2000);setInterval(evaluate,250);render();
+load();connA();connB();pollB();setInterval(pollB,1000);setInterval(evaluate,250);render();
 </script>
 </body>
 </html>
