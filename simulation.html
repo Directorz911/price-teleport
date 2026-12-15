@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Price Teleport เดโม</title>
+<meta name="claude:search" content="แดชบอร์ดจำลองระบบ arbitrage ข้าม Exchange ชื่อ Price Teleport ซื้อและขาย ETH พร้อมกันบนสอง Exchange เดโม คิดค่าธรรมเนียมแบบ Binance Spot แสดงกำไรสุทธิ ส่วนต่างราคา ยอดคงเหลือ และบันทึกคำสั่งแบบ real-time ข้อมูลราคาทั้งหมดเป็นการจำลอง Cross-exchange arbitrage simulator dashboard.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* layout: แถบสรุปตัวเลขด้านบน, สอง Exchange ประกบมาตรวัดส่วนต่างตรงกลาง, กราฟ, แล้วบันทึกคำสั่ง */
+:root{--bg:#f3f5f9;--card:#ffffff;--ink:#16202e;--mute:#627084;--line:#dbe1ea;--accent:#2b5fd9;--good:#13895a;--bad:#cc3d3d;--warn:#b27710;--soft:#eaeef5;
+--sans:"IBM Plex Sans Thai",system-ui,"Leelawadee UI",Tahoma,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1622;--card:#182233;--ink:#e6ecf5;--mute:#93a1b6;--line:#2a3750;--accent:#6f9bff;--good:#3fc48d;--bad:#f07272;--warn:#e3b04a;--soft:#202c41}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1622;--card:#182233;--ink:#e6ecf5;--mute:#93a1b6;--line:#2a3750;--accent:#6f9bff;--good:#3fc48d;--bad:#f07272;--warn:#e3b04a;--soft:#202c41}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--sans)}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 48px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mute{color:var(--mute)} .good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+h1,h2{margin:0;text-wrap:balance} h2{font-size:14px;font-weight:600;color:var(--mute)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:22px;font-weight:600}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--mute);border:1px solid var(--line);margin-left:8px;vertical-align:middle}
+.acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:7px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+select,input[type=number]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+</style>
+<header class="top">
+  <div>
+    <h1>Price Teleport <span class="badge">เดโม · ราคาจำลอง ไม่ใช่เงินจริง</span></h1>
+    <div class="mute">ซื้อและขาย ETH/USDT พร้อมกันคนละ Exchange โดยไม่ต้องโอนเหรียญก่อน</div>
+  </div>
+  <div class="acts">
+    <span class="num mute" id="clock"></span>
+    <label class="mute" for="speed">ความเร็ว</label>
+    <select id="speed"><option value="1">1x</option><option value="3">3x</option><option value="10">10x</option></select>
+    <button class="btn pri" id="run">หยุดชั่วคราว</button>
+    <button class="btn" id="reset">เริ่มใหม่</button>
+  </div>
+</header>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.kpi .v{font-size:26px;font-weight:600;line-height:1.2;margin-top:4px}
+.kpi.main{border-left:4px solid var(--accent)}
+.kpi .s{font-size:13px}
+</style>
+<section class="kpis" aria-label="สรุปวันนี้">
+  <div class="card kpi main"><h2>กำไรสุทธิวันนี้</h2><div class="v num" id="kNet"></div><div class="s mute" id="kNetS"></div></div>
+  <div class="card kpi"><h2>รอบที่ทำสำเร็จ</h2><div class="v num" id="kN"></div><div class="s mute" id="kNS"></div></div>
+  <div class="card kpi"><h2>ต้นทุนที่จ่ายไป</h2><div class="v num" id="kFee"></div><div class="s mute" id="kFeeS"></div></div>
+  <div class="card kpi"><h2>สำเร็จฝั่งเดียว</h2><div class="v num" id="kLeg"></div><div class="s mute" id="kLegS"></div></div>
+  <div class="card kpi"><h2>มูลค่าพอร์ตรวม</h2><div class="v num" id="kVal"></div><div class="s mute" id="kValS"></div></div>
+</section>
+
+<style>
+.mkt{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:12px}
+@media (max-width:860px){.mkt{grid-template-columns:1fr}}
+.ex h3{margin:0 0 2px;font-size:17px;font-weight:600}
+.px{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.px div{background:var(--soft);border-radius:8px;padding:8px 10px}
+.px b{display:block;font:600 18px var(--mono);font-variant-numeric:tabular-nums}
+.rows{display:grid;gap:4px;font-size:14px}
+.rows div{display:flex;justify-content:space-between;gap:8px}
+.side{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.side.buy{color:var(--good);border-color:var(--good)} .side.sell{color:var(--bad);border-color:var(--bad)}
+.spread{display:grid;gap:8px;align-content:start}
+.eq{display:grid;gap:4px;font-size:14px}
+.eq div{display:flex;justify-content:space-between}
+.eq .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:600;font-size:17px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:var(--soft);color:var(--mute)}
+.pill.go{background:var(--good);color:#fff} .pill.block{background:var(--warn);color:#fff}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;display:flex}
+.bar i{display:block;height:100%;background:var(--accent)}
+</style>
+<section class="mkt">
+  <div class="card ex">
+    <h3>Binance <span class="badge">เดโม A</span></h3>
+    <span class="side" id="sideA">รอ</span>
+    <div class="px"><div><span class="mute">Bid</span><b id="bidA"></b></div><div><span class="mute">Ask</span><b id="askA"></b></div></div>
+    <div class="rows">
+      <div><span class="mute">USDT</span><span class="num" id="usdtA"></span></div>
+      <div><span class="mute">ETH</span><span class="num" id="ethA"></span></div>
+      <div><span class="mute">สภาพคล่องที่ราคานี้</span><span class="num" id="depA"></span></div>
+    </div>
+  </div>
+
+  <div class="card spread">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <h2>ส่วนต่างตอนนี้ ต่อ 1 ETH</h2><span class="pill" id="status">รอส่วนต่าง</span>
+    </div>
+    <div class="mute" id="dir" style="font-size:14px"></div>
+    <div class="eq num">
+      <div><span>ราคาขาย − ราคาซื้อ</span><span id="eGross"></span></div>
+      <div><span>ค่าธรรมเนียม 2 ฝั่ง</span><span id="eFee"></span></div>
+      <div class="tot"><span>กำไรสุทธิ</span><span id="eNet"></span></div>
+      <div class="mute"><span>เกณฑ์ที่ต้องถึง</span><span id="eNeed"></span></div>
+    </div>
+    <div>
+      <div class="mute" style="font-size:13px;display:flex;justify-content:space-between"><span>ETH อยู่ที่ A <span class="num" id="shA"></span></span><span>B <span class="num" id="shB"></span></span></div>
+      <div class="bar" aria-hidden="true"><i id="shBar"></i></div>
+    </div>
+  </div>
+
+  <div class="card ex">
+    <h3>Exchange B <span class="badge">เดโม B</span></h3>
+    <span class="side" id="sideB">รอ</span>
+    <div class="px"><div><span class="mute">Bid</span><b id="bidB"></b></div><div><span class="mute">Ask</span><b id="askB"></b></div></div>
+    <div class="rows">
+      <div><span class="mute">USDT</span><span class="num" id="usdtB"></span></div>
+      <div><span class="mute">ETH</span><span class="num" id="ethB"></span></div>
+      <div><span class="mute">สภาพคล่องที่ราคานี้</span><span class="num" id="depB"></span></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:860px){.charts{grid-template-columns:1fr}}
+canvas{display:block;width:100%;height:200px;margin-top:8px}
+</style>
+<section class="charts">
+  <div class="card"><h2>กำไรสุทธิสะสม (USDT)</h2><canvas id="cP" role="img" aria-label="กราฟกำไรสุทธิสะสม"></canvas></div>
+  <div class="card"><h2>ส่วนต่างราคา B เทียบ A (%) กับเส้นคุ้มทุน</h2><canvas id="cD" role="img" aria-label="กราฟส่วนต่างราคา"></canvas></div>
+</section>
+
+<style>
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px 16px;margin-top:10px}
+.set label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.set input[type=number],.set select{width:100%;color:var(--ink)}
+.chk{display:flex!important;align-items:center;gap:8px;color:var(--ink)!important;font-size:14px!important}
+</style>
+<section class="card">
+  <h2>ตั้งค่าระบบ</h2>
+  <div class="set">
+    <label for="size">ขนาดคำสั่งต่อรอบ (ETH)<input id="size" type="number" min="0.01" step="0.1" value="1"></label>
+    <label for="minNet">กำไรสุทธิขั้นต่ำ (USDT ต่อ ETH)<input id="minNet" type="number" min="0" step="0.5" value="1"></label>
+    <label for="fee">ค่าธรรมเนียม Binance Spot (Taker)
+      <select id="fee"><option value="0.001">Regular 0.100% ต่อฝั่ง</option><option value="0.00075">จ่ายด้วย BNB 0.075% ต่อฝั่ง</option></select></label>
+    <label for="vol">ความแกว่งของส่วนต่างตลาด
+      <select id="vol"><option value="0.0003">ต่ำ (ใกล้ตลาดจริง)</option><option value="0.0006" selected>กลาง</option><option value="0.001">สูง</option></select></label>
+    <label for="legFail">โอกาสคำสั่งสำเร็จฝั่งเดียว (%)<input id="legFail" type="number" min="0" max="50" step="0.5" value="2"></label>
+    <label for="ethFee">ค่าถอน ETH ตอนโยก (ETH, ปรับเอง)<input id="ethFee" type="number" min="0" step="0.0001" value="0.0005"></label>
+    <label for="usdtFee">ค่าถอน USDT ตอนโยก (USDT, ปรับเอง)<input id="usdtFee" type="number" min="0" step="0.5" value="1"></label>
+    <div style="display:grid;gap:8px;align-content:end">
+      <label class="chk" for="auto"><input id="auto" type="checkbox" checked>โยกสินทรัพย์อัตโนมัติเมื่อฝั่งใดหมด</label>
+      <button class="btn" id="xfer">โยกให้สมดุลตอนนี้</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.logw{overflow-x:auto;max-height:420px;overflow-y:auto;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:720px}
+th{text-align:left;font-weight:500;color:var(--mute);position:sticky;top:0;background:var(--card)}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right}
+.tag{font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;color:#fff}
+.tag.arb{background:var(--good)} .tag.leg{background:var(--bad)} .tag.xf{background:var(--warn)} .tag.miss{background:var(--mute)}
+.note{font-size:13px}
+</style>
+<section class="card">
+  <h2>ทำอะไรไปแล้วบ้าง</h2>
+  <div class="logw"><table>
+    <thead><tr><th>เวลา</th><th>เหตุการณ์</th><th>รายละเอียด</th><th class="r">จำนวน</th><th class="r">ส่วนต่าง</th><th class="r">ต้นทุน</th><th class="r">กำไรสุทธิ</th></tr></thead>
+    <tbody id="log"></tbody>
+  </table></div>
+</section>
+
+<p class="mute note">ราคา สภาพคล่อง และส่วนต่างทั้งหมดสุ่มจำลองขึ้นในหน้านี้ ค่าธรรมเนียมซื้อขายใช้อัตรา Binance Spot ระดับ Regular (Maker/Taker 0.1% หรือ 0.075% เมื่อจ่ายด้วย BNB) กับทั้งสอง Exchange ค่าถอนตอนโยกเป็นค่าที่ตั้งเอง ตัวเลขจะเริ่มนับใหม่เมื่อโหลดหน้าอีกครั้ง</p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const NAME={A:'Binance',B:'Exchange B'},HS=0.00005,TICK=700;
+const f=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=(n,d=2)=>(n>=0?'+':'−')+f(Math.abs(n),d);
+const cls=n=>n>0.005?'good':n<-0.005?'bad':'';
+const gauss=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const cfg=()=>({size:Math.max(0.01,+$('size').value||1),minNet:Math.max(0,+$('minNet').value||0),rate:+$('fee').value,legFail:Math.min(50,Math.max(0,+$('legFail').value||0))/100,vol:+$('vol').value,auto:$('auto').checked,ethFee:Math.max(0,+$('ethFee').value||0),usdtFee:Math.max(0,+$('usdtFee').value||0)});
+let S,running=true,timer;
+
+function init(){
+  S={mid:2000,dev:0,t:0,bal:{A:{usdt:10000,eth:5},B:{usdt:10000,eth:5}},net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,lastMiss:-99,log:[],pS:[],dS:[],q:null,view:null};
+  S.init=value();
+  const now=Date.now();
+  for(let i=150;i>0;i--)step(now-i*TICK);
+}
+function value(){return S.bal.A.usdt+S.bal.B.usdt+(S.bal.A.eth+S.bal.B.eth)*S.mid}
+function addLog(e){S.log.unshift(e);if(S.log.length>200)S.log.pop()}
+
+function transfer(time,why){
+  const c=cfg(),a=S.bal.A,b=S.bal.B;let cost=0,parts=[];
+  const dE=(a.eth-b.eth)/2;
+  if(Math.abs(dE)>0.05){const from=dE>0?a:b,to=dE>0?b:a,m=Math.abs(dE);from.eth-=m;to.eth+=m-c.ethFee;cost+=c.ethFee*S.mid;parts.push(f(m,3)+' ETH '+(dE>0?'A→B':'B→A'))}
+  const dU=(a.usdt-b.usdt)/2;
+  if(Math.abs(dU)>50){const from=dU>0?a:b,to=dU>0?b:a,m=Math.abs(dU);from.usdt-=m;to.usdt+=m-c.usdtFee;cost+=c.usdtFee;parts.push(f(m,0)+' USDT '+(dU>0?'A→B':'B→A'))}
+  if(!parts.length)return false;
+  S.xfer+=cost;S.net-=cost;
+  addLog({time,type:'xf',label:'โยกสินทรัพย์',detail:parts.join(', ')+' ('+why+')',qty:null,gross:null,cost,net:-cost});
+  return true;
+}
+
+function step(time){
+  const c=cfg();S.t++;
+  S.mid*=1+gauss()*0.0004;
+  S.dev+=-0.08*S.dev+gauss()*c.vol;
+  if(Math.random()<0.02)S.dev+=(Math.random()<.5?-1:1)*(0.003+Math.random()*0.005)*(c.vol/0.0006);
+  const mk=p=>({bid:p*(1-HS),ask:p*(1+HS),depth:0.3+Math.random()*3});
+  const q=S.q={A:mk(S.mid*(1-S.dev/2)),B:mk(S.mid*(1+S.dev/2))};
+  S.dS.push(S.dev*100);if(S.dS.length>300)S.dS.shift();
+  let best=null;
+  for(const [X,Y] of [['A','B'],['B','A']]){
+    const ask=q[X].ask,bid=q[Y].bid,grossU=bid-ask,feeU=c.rate*(ask+bid),netU=grossU-feeU;
+    if(!best||netU>best.netU)best={X,Y,ask,bid,grossU,feeU,netU};
+  }
+  const {X,Y,ask,bid}=best;
+  const rebal=S.bal[Y].eth-S.bal[X].eth>2*c.size;
+  const need=rebal?0.01:c.minNet;
+  let status='wait';
+  if(best.netU>=need){
+    const qty=Math.floor(Math.min(c.size,q[X].depth,q[Y].depth,S.bal[Y].eth,S.bal[X].usdt/(ask*(1+c.rate)))*1000)/1000;
+    if(qty<0.01){
+      status='block';S.miss++;
+      if(c.auto)transfer(time,'อัตโนมัติ');
+      else if(S.t-S.lastMiss>25){S.lastMiss=S.t;addLog({time,type:'miss',label:'พลาดโอกาส',detail:'สินทรัพย์ไม่พอ: ต้องมี USDT ที่ '+NAME[X]+' และ ETH ที่ '+NAME[Y],qty:null,gross:best.grossU,cost:null,net:0})}
+    }else{
+      status='go';
+      if(Math.random()<c.legFail){
+        const E=Math.random()<.5?X:Y,e=q[E],fee=c.rate*(e.ask+e.bid)*qty,loss=(e.ask-e.bid)*qty+fee;
+        S.bal[E].usdt-=loss;S.net-=loss;S.fees+=fee;S.legLoss+=loss;S.fails++;
+        addLog({time,type:'leg',label:'สำเร็จฝั่งเดียว',detail:(E===X?'ซื้อ':'ขาย')+'ที่ '+NAME[E]+' ติด อีกฝั่งไม่ติด → ปิดสถานะทันทีที่ '+NAME[E],qty,gross:null,cost:fee,net:-loss});
+      }else{
+        const fx=c.rate*ask*qty,fy=c.rate*bid*qty,g=(bid-ask)*qty,net=g-fx-fy;
+        S.bal[X].usdt-=ask*qty+fx;S.bal[X].eth+=qty;S.bal[Y].eth-=qty;S.bal[Y].usdt+=bid*qty-fy;
+        S.net+=net;S.gross+=g;S.fees+=fx+fy;S.n++;if(net>0)S.wins++;
+        addLog({time,type:'arb',label:rebal?'Teleport (ปรับสมดุล)':'Teleport',detail:'ซื้อ '+NAME[X]+' @'+f(ask)+' · ขาย '+NAME[Y]+' @'+f(bid),qty,gross:g,cost:fx+fy,net});
+        S.dev*=0.6;
+      }
+    }
+  }
+  S.view={best,need,rebal,status};
+  S.pS.push(S.net);if(S.pS.length>600)S.pS.shift();
+}
+
+function chart(cv,ys,o){
+  const w=cv.clientWidth,h=cv.clientHeight,d=window.devicePixelRatio||1;
+  if(cv.width!==w*d||cv.height!==h*d){cv.width=w*d;cv.height=h*d}
+  const x=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
+  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
+  const L=52,R=8,T=8,B=8,vals=ys.concat((o.lines||[]).map(l=>l.y),[0]);
+  let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<o.minSpan){const m=(hi+lo)/2;lo=m-o.minSpan/2;hi=m+o.minSpan/2}
+  const pad=(hi-lo)*0.1;lo-=pad;hi+=pad;
+  const X=i=>L+(w-L-R)*i/Math.max(1,ys.length-1),Y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo));
+  x.font='11px '+col('--mono');x.textBaseline='middle';x.textAlign='right';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);x.strokeStyle=col('--line');x.lineWidth=1;x.globalAlpha=.6;x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.globalAlpha=1;x.fillStyle=col('--mute');x.fillText(v.toFixed(o.dec),L-6,y)}
+  x.strokeStyle=col('--mute');x.beginPath();x.moveTo(L,Y(0));x.lineTo(w-R,Y(0));x.stroke();
+  for(const l of (o.lines||[])){x.setLineDash([5,4]);x.strokeStyle=col(l.c);x.beginPath();x.moveTo(L,Y(l.y));x.lineTo(w-R,Y(l.y));x.stroke();x.setLineDash([])}
+  if(ys.length<2)return;
+  x.beginPath();ys.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
+  x.strokeStyle=col(o.c);x.lineWidth=2;x.lineJoin='round';x.stroke();
+  if(o.fill){x.lineTo(X(ys.length-1),Y(0));x.lineTo(X(0),Y(0));x.closePath();x.globalAlpha=.14;x.fillStyle=col(o.c);x.fill();x.globalAlpha=1}
+  x.beginPath();x.arc(X(ys.length-1),Y(ys[ys.length-1]),3.5,0,7);x.fillStyle=col(o.c);x.fill();
+}
+
+function setN(id,txt,c){const e=$(id);e.textContent=txt;e.className=e.className.replace(/\b(good|bad|warn)\b/g,'').trim()+(c?' '+c:'')}
+function render(){
+  const c=cfg(),q=S.q,v=S.view,b=v.best,val=value(),priceFx=val-S.init-S.net;
+  $('clock').textContent=new Date().toLocaleTimeString('th-TH',{hour12:false});
+  setN('kNet',sg(S.net)+' USDT',cls(S.net));
+  $('kNetS').textContent='นับตั้งแต่เปิดหน้านี้ · ส่วนต่างรวม '+sg(S.gross);
+  $('kN').textContent=S.n;
+  $('kNS').textContent=S.n?('ได้กำไร '+S.wins+' รอบ · เฉลี่ย '+sg((S.gross-S.fees)/S.n)+' ต่อรอบ'):'ยังไม่มีรอบ';
+  $('kFee').textContent=f(S.fees+S.xfer)+' USDT';
+  $('kFeeS').textContent='ค่าเทรด '+f(S.fees)+' · ค่าโยก '+f(S.xfer);
+  setN('kLeg',S.fails+' ครั้ง',S.fails?'bad':'');
+  $('kLegS').textContent='ขาดทุนจากการปิดสถานะ '+f(S.legLoss)+' · พลาดเพราะของไม่พอ '+S.miss;
+  $('kVal').textContent=f(val)+' USDT';
+  $('kValS').innerHTML='ราคา ETH ที่ถือสำรองเปลี่ยน <span class="num '+cls(priceFx)+'">'+sg(priceFx)+'</span>';
+  for(const k of ['A','B']){
+    $('bid'+k).textContent=f(q[k].bid);$('ask'+k).textContent=f(q[k].ask);
+    $('usdt'+k).textContent=f(S.bal[k].usdt);$('eth'+k).textContent=f(S.bal[k].eth,3);$('dep'+k).textContent=f(q[k].depth,2)+' ETH';
+    const s=$('side'+k),buy=k===b.X,act=v.status==='go';
+    s.textContent=act?(buy?'BUY':'SELL'):(buy?'ฝั่งถูกกว่า':'ฝั่งแพงกว่า');s.className='side'+(act?(buy?' buy':' sell'):'');
+  }
+  $('dir').textContent='ซื้อที่ '+NAME[b.X]+' '+f(b.ask)+' · ขายที่ '+NAME[b.Y]+' '+f(b.bid)+(v.rebal?' · ทิศนี้ช่วยปรับสมดุล':'');
+  setN('eGross',sg(b.grossU),cls(b.grossU));$('eFee').textContent='−'+f(b.feeU);setN('eNet',sg(b.netU),cls(b.netU));$('eNeed').textContent='≥ '+f(v.need);
+  const st=$('status');st.className='pill'+(v.status==='go'?' go':v.status==='block'?' block':'');
+  st.textContent=v.status==='go'?'ส่งคำสั่งสองฝั่ง':v.status==='block'?'มีส่วนต่างแต่ของไม่พอ':'รอส่วนต่าง';
+  const tot=S.bal.A.eth+S.bal.B.eth,sh=tot?S.bal.A.eth/tot*100:50;
+  $('shA').textContent=f(sh,0)+'%';$('shB').textContent=f(100-sh,0)+'%';$('shBar').style.width=sh+'%';
+  const be=(2*c.rate+2*HS)*100;
+  chart($('cP'),S.pS,{c:S.net>=0?'--good':'--bad',fill:true,dec:1,minSpan:4});
+  chart($('cD'),S.dS,{c:'--accent',dec:2,minSpan:0.6,lines:[{y:be,c:'--warn'},{y:-be,c:'--warn'}]});
+  $('log').innerHTML=S.log.slice(0,80).map(e=>'<tr><td class="num">'+new Date(e.time).toLocaleTimeString('th-TH',{hour12:false})+'</td><td><span class="tag '+e.type+'">'+e.label+'</span></td><td>'+e.detail+'</td><td class="r num">'+(e.qty==null?'':f(e.qty,3)+' ETH')+'</td><td class="r num">'+(e.gross==null?'':sg(e.gross))+'</td><td class="r num">'+(e.cost==null?'':f(e.cost))+'</td><td class="r num '+cls(e.net)+'">'+sg(e.net)+'</td></tr>').join('')||'<tr><td colspan="7" class="mute">ยังไม่มีรายการ</td></tr>';
+}
+function loop(){clearInterval(timer);if(running)timer=setInterval(()=>{step(Date.now());render()},TICK/(+$('speed').value))}
+$('run').onclick=()=>{running=!running;$('run').textContent=running?'หยุดชั่วคราว':'เดินต่อ';loop()};
+$('speed').onchange=loop;
+$('reset').onclick=()=>{init();render()};
+$('xfer').onclick=()=>{if(!transfer(Date.now(),'สั่งเอง'))addLog({time:Date.now(),type:'miss',label:'ไม่ได้โยก',detail:'สองฝั่งสมดุลอยู่แล้ว',qty:null,gross:null,cost:null,net:0});render()};
+window.addEventListener('resize',render);
+init();render();loop();
+</script>
+</body>
+</html>
