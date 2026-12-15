@@ -162,7 +162,7 @@ const tm=t=>new Date(t).toLocaleTimeString('th-TH',{hour12:false});
 const nv=(id,min=0)=>Math.max(min,+$(id).value||0);
 const cfg=()=>{const fee={};for(const e of EXS)fee[e]=nv('fee_'+e)/100;return{fee,size:nv('size',5),minEdge:nv('minEdge'),latency:nv('latency'),legFail:Math.min(50,nv('legFail'))/100,xMs:nv('xMin')*60000,xferFee:nv('xferFee'),auto:$('auto').checked}};
 const Q={};for(const e of EXS)Q[e]={};
-let S,running=true,busy=false,lastSave=0,lastP=0,top=null;const coinLast={};
+let S,running=true,busy=false,lastSave=0,lastP=0,best1=null;const coinLast={};
 
 const dayStats=()=>{const o={};for(const c of COINS)o[c]={samples:0,hits:0,best:null,n:0,net:0};return o};
 function fresh(){const bal={};for(const e of EXS)bal[e]={started:false,usdt:0,coins:{}};return{day:today(),bal,base:0,net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,lastCancel:0,lastMiss:{},stats:dayStats(),px:{},log:[],pS:[],pend:[]}}
@@ -260,17 +260,17 @@ function evaluate(){
     b.usdt=500;for(const c of L)b.coins[c]=500/L.length/mid(c);b.started=true;S.base+=1000;save()}
   S.pend=S.pend.filter(p=>{if(p.at>now)return true;if(p.asset==='USDT')S.bal[p.to].usdt+=p.amt;else S.bal[p.to].coins[p.asset]=held(p.to,p.asset)+p.amt;
     addLog({time:now,type:'xf',label:'โอนถึงแล้ว',detail:fq(p.amt)+' '+p.asset+' เข้า '+NAME[p.to],qty:null,gross:null,cost:null,net:0});return false});
-  const cands=[];top=null;
+  const cands=[];best1=null;
   for(const c of COINS){
     let best=null;
     for(const X of EXS)for(const Y of EXS){if(X===Y||!sharp(X,c)||!sharp(Y,c))continue;const u=unit(c,X,Y,1,k);if(!best||u.pct>best.pct){best=u;best.X=X;best.Y=Y;best.c=c}}
     const st=S.stats[c];st.cur=best;
     if(!best)continue;
     st.samples++;if(best.pct>0)st.hits++;if(st.best==null||best.pct>st.best)st.best=best.pct;
-    if(!top||best.pct>top.pct)top=best;
+    if(!best1||best.pct>best1.pct)best1=best;
     if(best.pct>=k.minEdge&&S.bal[best.X].started&&S.bal[best.Y].started)cands.push(best);
   }
-  let status=top?'wait':'stale';
+  let status=best1?'wait':'stale';
   if(running&&cands.length){
     cands.sort((a,b)=>b.pct-a.pct);
     for(const o of cands){
@@ -324,7 +324,7 @@ function render(status,k){
   st.textContent=!running?'หยุดชั่วคราว':status==='go'?'ส่งคำสั่งสองฝั่ง':status==='block'?'มีส่วนต่างแต่ของไม่พอ':status==='thin'?'มีส่วนต่างแต่สภาพคล่องบาง':status==='stale'?'รอราคาสดอย่างน้อย 2 Exchange':'รอส่วนต่าง';
   const rows=COINS.map(c=>{const s=S.stats[c];let vol=0;for(const e of EXS)if(Q[e][c]&&Q[e][c].vol)vol+=Q[e][c].vol;return{c,s,vol,rate:s.samples?s.hits/s.samples:0}}).sort((a,b)=>b.rate-a.rate||(b.s.best==null?-9:b.s.best)-(a.s.best==null?-9:a.s.best)||b.vol-a.vol);
   $('scan').innerHTML=rows.map(r=>{const u=r.s.cur;return'<tr'+(u&&u.pct>=k.minEdge?' class="hot"':'')+'><td><b>'+r.c+'</b></td><td>'+(u?'ซื้อ '+NAME[u.X]+' '+fp(u.ask)+' → ขาย '+NAME[u.Y]+' '+fp(u.bid):'<span class="mute">ราคาสดไม่ครบ 2 Exchange</span>')+'</td><td class="r num '+(u?cls(u.pct):'')+'">'+(u?sg(u.pct,3)+'%':'–')+'</td><td class="r num '+(r.s.best==null?'':cls(r.s.best))+'">'+(r.s.best==null?'–':sg(r.s.best,3)+'%')+'</td><td><span class="meter"><i style="width:'+Math.min(100,r.rate*100)+'%"></i></span><span class="num">'+f(r.rate*100,2)+'%</span></td><td class="r num">'+(r.vol?fv(r.vol):'–')+'</td><td class="r num">'+r.s.n+'</td><td class="r num '+cls(r.s.net)+'">'+sg(r.s.net,4)+'</td></tr>'}).join('');
-  if(top){setN('kBest',top.c+' '+sg(top.pct,3)+'%',cls(top.pct));$('kBestS').textContent='ซื้อ '+NAME[top.X]+' → ขาย '+NAME[top.Y]+' · เกณฑ์ ≥ '+f(k.minEdge,3)+'%'}
+  if(best1){setN('kBest',best1.c+' '+sg(best1.pct,3)+'%',cls(best1.pct));$('kBestS').textContent='ซื้อ '+NAME[best1.X]+' → ขาย '+NAME[best1.Y]+' · เกณฑ์ ≥ '+f(k.minEdge,3)+'%'}
   if(!S.base)return;
   const val=value(),priceFx=val-S.base-S.net;
   setN('kNet',sg(S.net,4)+' USDT',cls(S.net));$('kNetS').textContent='ส่วนต่างรวมก่อนหักต้นทุน '+sg(S.gross,4);
