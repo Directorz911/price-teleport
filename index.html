@@ -124,8 +124,8 @@ tr.hot td{background:var(--soft)}
     <label for="minEdge">กำไรสุทธิขั้นต่ำ (% ของมูลค่าคำสั่ง)<input id="minEdge" type="number" min="0" step="0.01" value="0.05"></label>
     <label for="fee_binance">Taker Binance (%) Regular 0.1, จ่ายด้วย BNB 0.075<input id="fee_binance" type="number" min="0" step="0.005" value="0.1"></label>
     <label for="fee_coinbase">Taker Coinbase Advanced (%) สากล 0.1, EU/UK 0.5, US 0.9<input id="fee_coinbase" type="number" min="0" step="0.005" value="0.1"></label>
-    <label for="fee_okx">Taker OKX (%) Regular 0.1<input id="fee_okx" type="number" min="0" step="0.005" value="0.1"></label>
-    <label for="fee_bybit">Taker Bybit (%) VIP 0 0.1<input id="fee_bybit" type="number" min="0" step="0.005" value="0.1"></label>
+    <label for="fee_kraken">Taker Kraken Pro (%) ระดับเริ่มต้น 0.8<input id="fee_kraken" type="number" min="0" step="0.005" value="0.8"></label>
+    <label for="fee_gate">Taker Gate (%) VIP 0 0.1<input id="fee_gate" type="number" min="0" step="0.005" value="0.1"></label>
     <label for="latency">ความหน่วงก่อนคำสั่งติด (มิลลิวินาที)<input id="latency" type="number" min="0" step="50" value="250"></label>
     <label for="legFail">โอกาสคำสั่งสำเร็จฝั่งเดียว (%, ค่าสมมติ)<input id="legFail" type="number" min="0" max="50" step="0.5" value="0"></label>
     <label for="xferFee">ค่าโยกข้าม Exchange ต่อครั้ง (USDT, ประมาณ)<input id="xferFee" type="number" min="0" step="0.1" value="1"></label>
@@ -145,14 +145,14 @@ tr.hot td{background:var(--soft)}
   </table></div>
 </section>
 
-<p class="mute note">ราคา Bid/Ask ปริมาณที่ราคานั้น และ Volume มาจากตลาดจริงแบบสดของ Binance, Coinbase, OKX และ Bybit (คู่ที่เทียบกับ USDT) ส่วนยอดเงินเป็นพอร์ตเดโม เริ่มต้น Exchange ละ 1,000 USD คือ 500 USDT กับเหรียญมูลค่ารวม 500 USDT แบ่งเท่ากันทุกเหรียญที่ Exchange นั้นมี ไม่มีการส่งคำสั่งจริงและไม่ต้องใช้ API key ระบบส่งคำสั่งเมื่อราคาทั้งสองฝั่งสดพอ ถือว่าติดที่ Bid/Ask ที่ดีที่สุดหลังความหน่วงที่ตั้งไว้ ไม่เกินปริมาณที่แสดง และยกเลิกทั้งสองฝั่งถ้าตอนนั้นกำไรสุทธิไม่ถึงเกณฑ์ ค่าโยกข้าม Exchange จริงต่างกันตามเหรียญและเครือข่าย ที่นี่ใช้ตัวเลขเดียวที่ปรับได้ ข้อมูลพอร์ตเก็บไว้ในเบราว์เซอร์นี้ ตัวเลขรายวันเริ่มนับใหม่ตอนเที่ยงคืน</p>
+<p class="mute note">ราคา Bid/Ask ปริมาณที่ราคานั้น และ Volume มาจากตลาดจริงแบบสดของ Binance, Coinbase, Kraken และ Gate (คู่ที่เทียบกับ USDT) ส่วนยอดเงินเป็นพอร์ตเดโม เริ่มต้น Exchange ละ 1,000 USD คือ 500 USDT กับเหรียญมูลค่ารวม 500 USDT แบ่งเท่ากันทุกเหรียญที่ Exchange นั้นมี ไม่มีการส่งคำสั่งจริงและไม่ต้องใช้ API key ระบบส่งคำสั่งเมื่อราคาทั้งสองฝั่งสดพอ ถือว่าติดที่ Bid/Ask ที่ดีที่สุดหลังความหน่วงที่ตั้งไว้ ไม่เกินปริมาณที่แสดง และยกเลิกทั้งสองฝั่งถ้าตอนนั้นกำไรสุทธิไม่ถึงเกณฑ์ ค่าโยกข้าม Exchange จริงต่างกันตามเหรียญและเครือข่าย ที่นี่ใช้ตัวเลขเดียวที่ปรับได้ ข้อมูลพอร์ตเก็บไว้ในเบราว์เซอร์นี้ ตัวเลขรายวันเริ่มนับใหม่ตอนเที่ยงคืน</p>
 </main>
 
 <script>
 const $=id=>document.getElementById(id);
-const EXS=['binance','coinbase','okx','bybit'],NAME={binance:'Binance',coinbase:'Coinbase',okx:'OKX',bybit:'Bybit'};
+const EXS=['binance','coinbase','kraken','gate'],NAME={binance:'Binance',coinbase:'Coinbase',kraken:'Kraken',gate:'Gate'};
 const COINS=['BTC','ETH','SOL','XRP','DOGE','ADA','LINK','AVAX','LTC','DOT'];
-const SHARP={binance:2500,okx:2500,bybit:2500,coinbase:3500},KEY='price-teleport-multi-v1',T0=Date.now();
+const SHARP={binance:5000,kraken:5000,gate:5000,coinbase:3500},KEY='price-teleport-multi-v2',lastMsg={},T0=Date.now();
 const f=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sg=(n,d=2)=>(n>=0?'+':'−')+f(Math.abs(n),d);
 const fp=p=>f(p,p>=100?2:p>=1?4:6),fq=q=>f(q,q>=100?1:q>=1?3:6);
@@ -169,7 +169,7 @@ function fresh(){const bal={};for(const e of EXS)bal[e]={started:false,usdt:0,co
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.bal&&j.base){S=Object.assign(fresh(),j);for(const c of COINS)if(!S.stats[c])S.stats[c]=dayStats()[c];return}}catch(e){}S=fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function setQ(e,c,o){const q=Q[e][c]||(Q[e][c]={ts:0});Object.assign(q,o);if(o.bid>0&&o.ask>0)q.ts=Date.now()}
-const ok=(e,c,age)=>{const q=Q[e][c];return!!q&&q.bid>0&&q.ask>0&&q.ask>=q.bid&&Date.now()-q.ts<age};
+const ok=(e,c,age)=>{const q=Q[e][c];if(!q||!(q.bid>0)||!(q.ask>0)||q.ask<q.bid)return false;return Date.now()-(e==='coinbase'?q.ts:Math.max(q.ts,lastMsg[e]||0))<age};
 const sharp=(e,c)=>ok(e,c,SHARP[e]);
 function mid(c){for(const e of EXS)if(ok(e,c,8000)){const q=Q[e][c];return S.px[c]=(q.bid+q.ask)/2}return S.px[c]||0}
 const coinVal=e=>{let v=0;for(const c in S.bal[e].coins)v+=S.bal[e].coins[c]*mid(c);return v};
@@ -177,29 +177,29 @@ function value(){let v=0;for(const e of EXS)v+=S.bal[e].usdt+coinVal(e);for(cons
 function addLog(e){S.log.unshift(e);if(S.log.length>300)S.log.pop()}
 
 /* ---------- ราคาสดจาก 4 Exchange ---------- */
-function ws(url,onopen,onmsg,ping){
-  let w;try{w=new WebSocket(url)}catch(e){return setTimeout(()=>ws(url,onopen,onmsg,ping),4000)}
+function ws(url,onopen,onmsg,ping,ex){
+  let w;try{w=new WebSocket(url)}catch(e){return setTimeout(()=>ws(url,onopen,onmsg,ping,ex),4000)}
   let t=null;
-  w.onopen=()=>{onopen(w);if(ping)t=setInterval(()=>{try{w.send(ping)}catch(e){}},20000)};
-  w.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}try{onmsg(m)}catch(e){}};
-  w.onclose=()=>{clearInterval(t);setTimeout(()=>ws(url,onopen,onmsg,ping),4000)};
+  w.onopen=()=>{onopen(w);if(ping)t=setInterval(()=>{try{w.send(typeof ping==='function'?ping():ping)}catch(e){}},15000)};
+  w.onmessage=ev=>{if(ex)lastMsg[ex]=Date.now();let m;try{m=JSON.parse(ev.data)}catch(e){return}try{onmsg(m)}catch(e){}};
+  w.onclose=()=>{clearInterval(t);setTimeout(()=>ws(url,onopen,onmsg,ping,ex),4000)};
   w.onerror=()=>{try{w.close()}catch(e){}};
 }
 function startBinance(){
   const streams=COINS.map(c=>c.toLowerCase()+'usdt@bookTicker/'+c.toLowerCase()+'usdt@miniTicker').join('/');
   ws('wss://stream.binance.com:9443/stream?streams='+streams,()=>{},d=>{const m=d.data;if(!m||!m.s)return;const c=m.s.replace(/USDT$/,'');
-    if(d.stream.endsWith('bookTicker'))setQ('binance',c,{bid:+m.b,bq:+m.B,ask:+m.a,aq:+m.A});else setQ('binance',c,{vol:+m.q})});
+    if(d.stream.endsWith('bookTicker'))setQ('binance',c,{bid:+m.b,bq:+m.B,ask:+m.a,aq:+m.A});else setQ('binance',c,{vol:+m.q})},null,'binance');
 }
-function startOKX(){
-  ws('wss://ws.okx.com:8443/ws/v5/public',w=>w.send(JSON.stringify({op:'subscribe',args:COINS.map(c=>({channel:'tickers',instId:c+'-USDT'}))})),
-    m=>{if(!m.data||!m.arg||m.arg.channel!=='tickers')return;for(const t of m.data)setQ('okx',t.instId.split('-')[0],{bid:+t.bidPx,bq:+t.bidSz,ask:+t.askPx,aq:+t.askSz,vol:+t.volCcy24h})},'ping');
+function startKraken(){
+  ws('wss://ws.kraken.com/v2',w=>w.send(JSON.stringify({method:'subscribe',params:{channel:'ticker',symbol:COINS.map(c=>c+'/USDT'),event_trigger:'bbo'}})),
+    m=>{if(m.channel!=='ticker'||!m.data)return;for(const t of m.data)setQ('kraken',t.symbol.split('/')[0],{bid:+t.bid,bq:+t.bid_qty,ask:+t.ask,aq:+t.ask_qty,vol:+t.volume*+t.last})},null,'kraken');
 }
-function startBybit(){
-  ws('wss://stream.bybit.com/v5/public/spot',w=>{const a=[];for(const c of COINS)a.push('orderbook.1.'+c+'USDT','tickers.'+c+'USDT');for(let i=0;i<a.length;i+=10)w.send(JSON.stringify({op:'subscribe',args:a.slice(i,i+10)}))},
-    m=>{if(!m.topic||!m.data)return;const d=m.data;
-      if(m.topic.startsWith('orderbook')){const c=d.s.replace(/USDT$/,''),o={},b=(d.b||[]).find(x=>+x[1]>0),a=(d.a||[]).find(x=>+x[1]>0),q=Q.bybit[c]||{};
-        o.bid=b?+b[0]:q.bid;o.bq=b?+b[1]:q.bq;o.ask=a?+a[0]:q.ask;o.aq=a?+a[1]:q.aq;setQ('bybit',c,o)}
-      else if(m.topic.startsWith('tickers'))setQ('bybit',d.symbol.replace(/USDT$/,''),{vol:+d.turnover24h})},JSON.stringify({op:'ping'}));
+function startGate(){
+  const now=()=>Math.floor(Date.now()/1000),pairs=COINS.map(c=>c+'_USDT');
+  ws('wss://api.gateio.ws/ws/v4/',w=>{w.send(JSON.stringify({time:now(),channel:'spot.book_ticker',event:'subscribe',payload:pairs}));w.send(JSON.stringify({time:now(),channel:'spot.tickers',event:'subscribe',payload:pairs}))},
+    m=>{const r=m.result;if(m.event!=='update'||!r)return;
+      if(m.channel==='spot.book_ticker')setQ('gate',r.s.split('_')[0],{bid:+r.b,bq:+r.B,ask:+r.a,aq:+r.A});
+      else if(m.channel==='spot.tickers')setQ('gate',r.currency_pair.split('_')[0],{vol:+r.quote_volume})},()=>JSON.stringify({time:now(),channel:'spot.ping'}),'gate');
 }
 let cbProds=[];
 function startCoinbase(){
@@ -347,7 +347,7 @@ $('xfer').onclick=()=>{if(!S.base)return;const k=cfg();let n=0;
   for(const a of ['USDT'].concat(COINS)){const hs=holders(a);if(hs.length<2)continue;let lo=hs[0];for(const e of hs)if(held(e,a)<held(lo,a))lo=e;if(moveTo(a,lo,'สั่งเอง',k))n++}
   if(!n)addLog({time:Date.now(),type:'miss',label:'ไม่ได้โยก',detail:'ส่วนต่างยอดระหว่าง Exchange ยังน้อยกว่า 40 USDT หรือมีรายการโอนค้างอยู่',qty:null,gross:null,cost:null,net:0});save()};
 window.addEventListener('beforeunload',save);
-load();startBinance();startOKX();startBybit();startCoinbase();setInterval(evaluate,500);evaluate();
+load();startBinance();startKraken();startGate();startCoinbase();setInterval(evaluate,500);evaluate();
 </script>
 </body>
 </html>
