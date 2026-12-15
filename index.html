@@ -65,13 +65,22 @@ td.r,th.r{text-align:right}
 .tag.arb{background:var(--good)} .tag.leg{background:var(--bad)} .tag.xf{background:var(--warn)} .tag.miss{background:var(--mute)}
 .note{font-size:13px}
 </style>
+<style>
+.exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.exs h3{margin:0 0 8px;font-size:16px;font-weight:600}
+.tw{overflow:auto;margin-top:8px}
+.tw.tall{max-height:420px}
+tr.hot td{background:var(--soft)}
+.meter{display:inline-block;width:54px;height:6px;border-radius:99px;background:var(--soft);vertical-align:middle;margin-right:6px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--good)}
+</style>
 </head>
 <body>
 <main>
 <header class="top">
   <div>
     <h1>Price Teleport <span class="badge">ราคาจริง · พอร์ตเดโม</span></h1>
-    <div class="mute">ซื้อและขาย ETH พร้อมกันระหว่าง Binance กับ Coinbase ด้วยราคาสดจากตลาด</div>
+    <div class="mute">สแกน 10 เหรียญบน 4 Exchange แล้วซื้อขายพร้อมกันในคู่ที่ส่วนต่างคุ้มต้นทุน</div>
   </div>
   <div class="acts">
     <span class="num mute" id="clock"></span>
@@ -81,80 +90,48 @@ td.r,th.r{text-align:right}
 </header>
 
 <section class="kpis" aria-label="สรุปวันนี้">
-  <div class="card kpi main"><h2>กำไรสุทธิวันนี้</h2><div class="v num" id="kNet">–</div><div class="s mute" id="kNetS"></div></div>
+  <div class="card kpi main"><h2>กำไรสุทธิวันนี้</h2><div class="v num" id="kNet">–</div><div class="s mute" id="kNetS">รอราคาสด</div></div>
   <div class="card kpi"><h2>รอบที่ทำสำเร็จวันนี้</h2><div class="v num" id="kN">–</div><div class="s mute" id="kNS"></div></div>
   <div class="card kpi"><h2>ต้นทุนที่จ่ายวันนี้</h2><div class="v num" id="kFee">–</div><div class="s mute" id="kFeeS"></div></div>
-  <div class="card kpi"><h2>ส่วนต่างสุทธิดีที่สุดวันนี้</h2><div class="v num" id="kBest">–</div><div class="s mute" id="kBestS"></div></div>
+  <div class="card kpi"><h2>โอกาสดีที่สุดตอนนี้</h2><div class="v num" id="kBest">–</div><div class="s mute" id="kBestS"></div></div>
   <div class="card kpi"><h2>มูลค่าพอร์ตรวม</h2><div class="v num" id="kVal">–</div><div class="s mute" id="kValS"></div></div>
 </section>
 
-<section class="mkt">
-  <div class="card ex">
-    <h3>Binance <span class="badge" id="cA">กำลังเชื่อมต่อ</span></h3>
-    <span class="side" id="sideA">รอ</span> <span class="mute" style="font-size:13px">ETH/USDT</span>
-    <div class="px"><div><span class="mute">Bid</span><b id="bidA">–</b><small id="bqA"></small></div><div><span class="mute">Ask</span><b id="askA">–</b><small id="aqA"></small></div></div>
-    <div class="rows">
-      <div><span class="mute">USDT (เดโม)</span><span class="num" id="usdtA">–</span></div>
-      <div><span class="mute">ETH (เดโม)</span><span class="num" id="ethA">–</span></div>
-      <div><span class="mute">Volume 24 ชม.</span><span class="num" id="volA">–</span></div>
-    </div>
-  </div>
+<section class="exs" id="exs"></section>
 
-  <div class="card spread">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-      <h2>ส่วนต่างตอนนี้ ต่อ 1 ETH</h2><span class="pill" id="status">รอข้อมูลราคา</span>
-    </div>
-    <div class="mute" id="dir" style="font-size:14px"></div>
-    <div class="eq num">
-      <div><span>ราคาขาย − ราคาซื้อ</span><span id="eGross">–</span></div>
-      <div><span>ค่าธรรมเนียม 2 ฝั่ง</span><span id="eFee">–</span></div>
-      <div class="tot"><span>กำไรสุทธิ</span><span id="eNet">–</span></div>
-      <div class="mute"><span>คิดเป็น / เกณฑ์ที่ต้องถึง</span><span id="eNeed">–</span></div>
-    </div>
-    <div>
-      <div class="mute" style="font-size:13px;display:flex;justify-content:space-between"><span>ETH อยู่ที่ Binance <span class="num" id="shA"></span></span><span>Coinbase <span class="num" id="shB"></span></span></div>
-      <div class="bar" aria-hidden="true"><i id="shBar" style="width:50%"></i></div>
-      <div class="mute" style="font-size:13px;margin-top:6px" id="pend"></div>
-    </div>
+<section class="card">
+  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center">
+    <h2>ตัวสแกนโอกาส เรียงตามความถี่ที่ส่วนต่างเกินต้นทุน</h2><span class="pill" id="status">รอข้อมูลราคา</span>
   </div>
-
-  <div class="card ex">
-    <h3>Coinbase <span class="badge" id="cB">กำลังเชื่อมต่อ</span></h3>
-    <span class="side" id="sideB">รอ</span> <span class="mute" style="font-size:13px" id="prodLbl">ETH/USDT</span>
-    <div class="px"><div><span class="mute">Bid</span><b id="bidB">–</b><small id="bqB"></small></div><div><span class="mute">Ask</span><b id="askB">–</b><small id="aqB"></small></div></div>
-    <div class="rows">
-      <div><span class="mute">USDT (เดโม)</span><span class="num" id="usdtB">–</span></div>
-      <div><span class="mute">ETH (เดโม)</span><span class="num" id="ethB">–</span></div>
-      <div><span class="mute">Volume 24 ชม.</span><span class="num" id="volB">–</span></div>
-    </div>
-  </div>
+  <div class="tw"><table>
+    <thead><tr><th>เหรียญ</th><th>เส้นทางดีที่สุดตอนนี้</th><th class="r">ส่วนต่างสุทธิตอนนี้</th><th class="r">ดีที่สุดวันนี้</th><th>เวลาที่เกินต้นทุน</th><th class="r">Volume 24 ชม.</th><th class="r">รอบ</th><th class="r">กำไรสุทธิ</th></tr></thead>
+    <tbody id="scan"><tr><td colspan="8" class="mute">กำลังเชื่อมต่อ Exchange</td></tr></tbody>
+  </table></div>
 </section>
 
 <section class="charts">
   <div class="card"><h2>กำไรสุทธิสะสมวันนี้ (USDT)</h2><canvas id="cP" role="img" aria-label="กราฟกำไรสุทธิสะสม"></canvas></div>
-  <div class="card"><h2>ราคา Coinbase เทียบ Binance (%) กับเส้นคุ้มทุน</h2><canvas id="cD" role="img" aria-label="กราฟส่วนต่างราคา"></canvas></div>
+  <div class="card"><h2>สินทรัพย์ในแต่ละ Exchange (มูลค่าเป็น USDT)</h2>
+    <div class="tw" style="max-height:208px"><table style="min-width:420px"><thead id="holdH"></thead><tbody id="hold"></tbody></table></div>
+    <div class="mute" style="font-size:13px;margin-top:6px" id="pend"></div>
+  </div>
 </section>
 
 <section class="card">
   <h2>ตั้งค่าระบบ</h2>
   <div class="set">
-    <label for="size">ขนาดคำสั่งต่อรอบ (USDT)<input id="size" type="number" min="5" step="10" value="100"></label>
-    <label for="minEdge">กำไรสุทธิขั้นต่ำ (% ของมูลค่าคำสั่ง)<input id="minEdge" type="number" min="0" step="0.01" value="0.02"></label>
-    <label for="feeA">ค่าธรรมเนียม Binance Spot (Taker)
-      <select id="feeA"><option value="0.001">Regular 0.100%</option><option value="0.00075">Regular จ่ายด้วย BNB 0.075%</option></select></label>
-    <label for="feeB">ค่าธรรมเนียม Coinbase Advanced (Taker ระดับเริ่มต้น)
-      <select id="feeB"><option value="0.001">ตลาดสากลอื่น ๆ 0.10%</option><option value="0.005">EU และ UK 0.50%</option><option value="0.009">US 0.90%</option></select></label>
-    <label for="prod">คู่เทรดฝั่ง Coinbase
-      <select id="prod"><option value="ETH-USDT">ETH-USDT (สินทรัพย์เดียวกับ Binance)</option><option value="ETH-USD">ETH-USD (สภาพคล่องสูงกว่า ถือว่า 1 USD = 1 USDT)</option></select></label>
+    <label for="size">ขนาดคำสั่งต่อรอบ (USDT)<input id="size" type="number" min="5" step="5" value="50"></label>
+    <label for="minEdge">กำไรสุทธิขั้นต่ำ (% ของมูลค่าคำสั่ง)<input id="minEdge" type="number" min="0" step="0.01" value="0.05"></label>
+    <label for="fee_binance">Taker Binance (%) Regular 0.1, จ่ายด้วย BNB 0.075<input id="fee_binance" type="number" min="0" step="0.005" value="0.1"></label>
+    <label for="fee_coinbase">Taker Coinbase Advanced (%) สากล 0.1, EU/UK 0.5, US 0.9<input id="fee_coinbase" type="number" min="0" step="0.005" value="0.1"></label>
+    <label for="fee_okx">Taker OKX (%) Regular 0.1<input id="fee_okx" type="number" min="0" step="0.005" value="0.1"></label>
+    <label for="fee_bybit">Taker Bybit (%) VIP 0 0.1<input id="fee_bybit" type="number" min="0" step="0.005" value="0.1"></label>
     <label for="latency">ความหน่วงก่อนคำสั่งติด (มิลลิวินาที)<input id="latency" type="number" min="0" step="50" value="250"></label>
     <label for="legFail">โอกาสคำสั่งสำเร็จฝั่งเดียว (%, ค่าสมมติ)<input id="legFail" type="number" min="0" max="50" step="0.5" value="0"></label>
-    <label for="xMin">เวลารอโอนข้าม Exchange (นาที)<input id="xMin" type="number" min="0" step="1" value="5"></label>
-    <label for="ethFeeA">ค่าถอน ETH จาก Binance (ETH)<input id="ethFeeA" type="number" min="0" step="0.00001" value="0.00015"></label>
-    <label for="usdtFeeA">ค่าถอน USDT จาก Binance (USDT)<input id="usdtFeeA" type="number" min="0" step="0.1" value="0.6"></label>
-    <label for="ethFeeB">ค่า network ถอน ETH จาก Coinbase (ETH, ประมาณ)<input id="ethFeeB" type="number" min="0" step="0.00001" value="0.00002"></label>
-    <label for="usdtFeeB">ค่า network ถอน USDT จาก Coinbase (USDT, ประมาณ) + 0.01%<input id="usdtFeeB" type="number" min="0" step="0.1" value="0.1"></label>
+    <label for="xferFee">ค่าโยกข้าม Exchange ต่อครั้ง (USDT, ประมาณ)<input id="xferFee" type="number" min="0" step="0.1" value="1"></label>
+    <label for="xMin">เวลารอโอน (นาที)<input id="xMin" type="number" min="0" step="1" value="5"></label>
     <div style="display:grid;gap:8px;align-content:end">
-      <label class="chk" for="auto"><input id="auto" type="checkbox" checked>โยกสินทรัพย์อัตโนมัติเมื่อฝั่งใดหมด</label>
+      <label class="chk" for="auto"><input id="auto" type="checkbox">โยกสินทรัพย์อัตโนมัติเมื่อฝั่งใดหมด</label>
       <button class="btn" id="xfer">โยกให้สมดุลตอนนี้</button>
     </div>
   </div>
@@ -168,200 +145,209 @@ td.r,th.r{text-align:right}
   </table></div>
 </section>
 
-<p class="mute note">ราคา Bid/Ask ปริมาณที่ราคานั้น และ Volume มาจากตลาดจริงแบบสด (Binance WebSocket และ Coinbase Exchange) ส่วนยอดเงินเป็นพอร์ตเดโม เริ่มต้น Exchange ละ 1,000 USD (500 USDT + ETH มูลค่า 500 USDT ณ ราคาตอนเริ่ม) ไม่มีการส่งคำสั่งจริงและไม่ต้องใช้ API key ระบบส่งคำสั่งเมื่อราคาทั้งสองฝั่งอายุไม่เกิน 2.5 วินาที และถือว่าคำสั่งติดที่ราคา Bid/Ask ที่ดีที่สุดหลังความหน่วงที่ตั้งไว้ ไม่เกินปริมาณที่แสดง ถ้าตอนนั้นกำไรสุทธิไม่ถึงเกณฑ์แล้วจะยกเลิกทั้งสองฝั่ง ข้อมูลพอร์ตเก็บไว้ในเบราว์เซอร์นี้ และตัวเลขรายวันเริ่มนับใหม่ตอนเที่ยงคืน</p>
+<p class="mute note">ราคา Bid/Ask ปริมาณที่ราคานั้น และ Volume มาจากตลาดจริงแบบสดของ Binance, Coinbase, OKX และ Bybit (คู่ที่เทียบกับ USDT) ส่วนยอดเงินเป็นพอร์ตเดโม เริ่มต้น Exchange ละ 1,000 USD คือ 500 USDT กับเหรียญมูลค่ารวม 500 USDT แบ่งเท่ากันทุกเหรียญที่ Exchange นั้นมี ไม่มีการส่งคำสั่งจริงและไม่ต้องใช้ API key ระบบส่งคำสั่งเมื่อราคาทั้งสองฝั่งสดพอ ถือว่าติดที่ Bid/Ask ที่ดีที่สุดหลังความหน่วงที่ตั้งไว้ ไม่เกินปริมาณที่แสดง และยกเลิกทั้งสองฝั่งถ้าตอนนั้นกำไรสุทธิไม่ถึงเกณฑ์ ค่าโยกข้าม Exchange จริงต่างกันตามเหรียญและเครือข่าย ที่นี่ใช้ตัวเลขเดียวที่ปรับได้ ข้อมูลพอร์ตเก็บไว้ในเบราว์เซอร์นี้ ตัวเลขรายวันเริ่มนับใหม่ตอนเที่ยงคืน</p>
 </main>
 
 <script>
 const $=id=>document.getElementById(id);
-const NAME={A:'Binance',B:'Coinbase'},KEY='price-teleport-live-v1';
+const EXS=['binance','coinbase','okx','bybit'],NAME={binance:'Binance',coinbase:'Coinbase',okx:'OKX',bybit:'Bybit'};
+const COINS=['BTC','ETH','SOL','XRP','DOGE','ADA','LINK','AVAX','LTC','DOT'];
+const SHARP={binance:2500,okx:2500,bybit:2500,coinbase:3500},KEY='price-teleport-multi-v1',T0=Date.now();
 const f=(n,d=2)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sg=(n,d=2)=>(n>=0?'+':'−')+f(Math.abs(n),d);
+const fp=p=>f(p,p>=100?2:p>=1?4:6),fq=q=>f(q,q>=100?1:q>=1?3:6);
 const cls=n=>n>0.0005?'good':n<-0.0005?'bad':'';
 const today=()=>new Date().toLocaleDateString('en-CA');
+const tm=t=>new Date(t).toLocaleTimeString('th-TH',{hour12:false});
 const nv=(id,min=0)=>Math.max(min,+$(id).value||0);
-const cfg=()=>({size:nv('size',5),minEdge:nv('minEdge'),rA:+$('feeA').value,bnb:$('feeA').selectedIndex===1,rB:+$('feeB').value,latency:nv('latency'),legFail:Math.min(50,nv('legFail'))/100,xMs:nv('xMin')*60000,ethFeeA:nv('ethFeeA'),usdtFeeA:nv('usdtFeeA'),ethFeeB:nv('ethFeeB'),usdtFeeB:nv('usdtFeeB'),auto:$('auto').checked});
-const Q={A:{ts:0},B:{ts:0}};
-let S,running=true,busy=false,lastTrade=0,lastSave=0,lastP=0,lastD=0,view=null;
+const cfg=()=>{const fee={};for(const e of EXS)fee[e]=nv('fee_'+e)/100;return{fee,size:nv('size',5),minEdge:nv('minEdge'),latency:nv('latency'),legFail:Math.min(50,nv('legFail'))/100,xMs:nv('xMin')*60000,xferFee:nv('xferFee'),auto:$('auto').checked}};
+const Q={};for(const e of EXS)Q[e]={};
+let S,running=true,busy=false,lastSave=0,lastP=0,top=null;const coinLast={};
 
-function fresh(){return{day:today(),started:false,bal:{A:{usdt:0,eth:0},B:{usdt:0,eth:0}},initVal:0,net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,lastCancel:0,lastMiss:0,best:null,bestAt:0,log:[],pS:[],dS:[],pend:[]}}
-function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.bal&&j.started){S=Object.assign(fresh(),j);return}}catch(e){}S=fresh()}
+const dayStats=()=>{const o={};for(const c of COINS)o[c]={samples:0,hits:0,best:null,n:0,net:0};return o};
+function fresh(){const bal={};for(const e of EXS)bal[e]={started:false,usdt:0,coins:{}};return{day:today(),bal,base:0,net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,lastCancel:0,lastMiss:{},stats:dayStats(),px:{},log:[],pS:[],pend:[]}}
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.bal&&j.base){S=Object.assign(fresh(),j);for(const c of COINS)if(!S.stats[c])S.stats[c]=dayStats()[c];return}}catch(e){}S=fresh()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-const mid=()=>(Q.A.bid+Q.A.ask)/2;
-function value(){const m=mid();let v=S.bal.A.usdt+S.bal.B.usdt+(S.bal.A.eth+S.bal.B.eth)*m;for(const p of S.pend)v+=p.asset==='eth'?p.amt*m:p.amt;return v}
+function setQ(e,c,o){const q=Q[e][c]||(Q[e][c]={ts:0});Object.assign(q,o);if(o.bid>0&&o.ask>0)q.ts=Date.now()}
+const ok=(e,c,age)=>{const q=Q[e][c];return!!q&&q.bid>0&&q.ask>0&&q.ask>=q.bid&&Date.now()-q.ts<age};
+const sharp=(e,c)=>ok(e,c,SHARP[e]);
+function mid(c){for(const e of EXS)if(ok(e,c,8000)){const q=Q[e][c];return S.px[c]=(q.bid+q.ask)/2}return S.px[c]||0}
+const coinVal=e=>{let v=0;for(const c in S.bal[e].coins)v+=S.bal[e].coins[c]*mid(c);return v};
+function value(){let v=0;for(const e of EXS)v+=S.bal[e].usdt+coinVal(e);for(const p of S.pend)v+=p.asset==='USDT'?p.amt:p.amt*mid(p.asset);return v}
 function addLog(e){S.log.unshift(e);if(S.log.length>300)S.log.pop()}
-const live=k=>Q[k].bid>0&&Date.now()-Q[k].ts<6000;
-const sharp=k=>Q[k].bid>0&&Date.now()-Q[k].ts<2500;
 
-/* ราคาจริง: Binance */
-let wsA,iA=0;
-function connA(){
-  const hosts=['wss://stream.binance.com:9443','wss://data-stream.binance.vision'];
-  try{wsA=new WebSocket(hosts[iA%hosts.length]+'/stream?streams=ethusdt@bookTicker/ethusdt@ticker')}catch(e){iA++;return setTimeout(connA,3000)}
-  wsA.onmessage=ev=>{const d=JSON.parse(ev.data),m=d.data;if(!m)return;
-    if(d.stream.endsWith('bookTicker')){Q.A.bid=+m.b;Q.A.bq=+m.B;Q.A.ask=+m.a;Q.A.aq=+m.A;Q.A.ts=Date.now()}else Q.A.vol=+m.v};
-  wsA.onclose=()=>{iA++;setTimeout(connA,3000)};
-  wsA.onerror=()=>{try{wsA.close()}catch(e){}};
-}
-/* ราคาจริง: Coinbase Exchange (WebSocket ticker + ดึง order book ระดับ 1 ทุก 1 วินาที) */
-let wsB,prod='ETH-USDT';
-function connB(){
-  const my=prod;
-  try{wsB=new WebSocket('wss://ws-feed.exchange.coinbase.com')}catch(e){return setTimeout(connB,3000)}
-  const w=wsB;
-  w.onopen=()=>w.send(JSON.stringify({type:'subscribe',product_ids:[my],channels:['ticker']}));
-  w.onmessage=ev=>{const m=JSON.parse(ev.data);if(m.type!=='ticker'||m.product_id!==prod)return;
-    if(+m.best_bid>0&&+m.best_ask>0){Q.B.bid=+m.best_bid;Q.B.ask=+m.best_ask;Q.B.bq=+m.best_bid_size;Q.B.aq=+m.best_ask_size;Q.B.ts=Date.now()}
-    if(m.volume_24h)Q.B.vol=+m.volume_24h};
-  w.onclose=()=>{if(w===wsB)setTimeout(connB,3000)};
+/* ---------- ราคาสดจาก 4 Exchange ---------- */
+function ws(url,onopen,onmsg,ping){
+  let w;try{w=new WebSocket(url)}catch(e){return setTimeout(()=>ws(url,onopen,onmsg,ping),4000)}
+  let t=null;
+  w.onopen=()=>{onopen(w);if(ping)t=setInterval(()=>{try{w.send(ping)}catch(e){}},20000)};
+  w.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}try{onmsg(m)}catch(e){}};
+  w.onclose=()=>{clearInterval(t);setTimeout(()=>ws(url,onopen,onmsg,ping),4000)};
   w.onerror=()=>{try{w.close()}catch(e){}};
 }
-function pollB(){
-  const my=prod;
-  fetch('https://api.exchange.coinbase.com/products/'+my+'/book?level=1').then(r=>r.json()).then(j=>{
-    if(my!==prod||!j.bids||!j.asks||!j.bids[0]||!j.asks[0])return;
-    Q.B.bid=+j.bids[0][0];Q.B.bq=+j.bids[0][1];Q.B.ask=+j.asks[0][0];Q.B.aq=+j.asks[0][1];Q.B.ts=Date.now()}).catch(()=>{});
+function startBinance(){
+  const streams=COINS.map(c=>c.toLowerCase()+'usdt@bookTicker/'+c.toLowerCase()+'usdt@miniTicker').join('/');
+  ws('wss://stream.binance.com:9443/stream?streams='+streams,()=>{},d=>{const m=d.data;if(!m||!m.s)return;const c=m.s.replace(/USDT$/,'');
+    if(d.stream.endsWith('bookTicker'))setQ('binance',c,{bid:+m.b,bq:+m.B,ask:+m.a,aq:+m.A});else setQ('binance',c,{vol:+m.q})});
+}
+function startOKX(){
+  ws('wss://ws.okx.com:8443/ws/v5/public',w=>w.send(JSON.stringify({op:'subscribe',args:COINS.map(c=>({channel:'tickers',instId:c+'-USDT'}))})),
+    m=>{if(!m.data||!m.arg||m.arg.channel!=='tickers')return;for(const t of m.data)setQ('okx',t.instId.split('-')[0],{bid:+t.bidPx,bq:+t.bidSz,ask:+t.askPx,aq:+t.askSz,vol:+t.volCcy24h})},'ping');
+}
+function startBybit(){
+  ws('wss://stream.bybit.com/v5/public/spot',w=>{const a=[];for(const c of COINS)a.push('orderbook.1.'+c+'USDT','tickers.'+c+'USDT');for(let i=0;i<a.length;i+=10)w.send(JSON.stringify({op:'subscribe',args:a.slice(i,i+10)}))},
+    m=>{if(!m.topic||!m.data)return;const d=m.data;
+      if(m.topic.startsWith('orderbook')){const c=d.s.replace(/USDT$/,''),o={},b=(d.b||[]).find(x=>+x[1]>0),a=(d.a||[]).find(x=>+x[1]>0),q=Q.bybit[c]||{};
+        o.bid=b?+b[0]:q.bid;o.bq=b?+b[1]:q.bq;o.ask=a?+a[0]:q.ask;o.aq=a?+a[1]:q.aq;setQ('bybit',c,o)}
+      else if(m.topic.startsWith('tickers'))setQ('bybit',d.symbol.replace(/USDT$/,''),{vol:+d.turnover24h})},JSON.stringify({op:'ping'}));
+}
+let cbProds=[];
+function startCoinbase(){
+  fetch('https://api.exchange.coinbase.com/products').then(r=>r.json()).then(list=>{
+    cbProds=list.filter(p=>p.quote_currency==='USDT'&&COINS.includes(p.base_currency)&&!p.trading_disabled&&p.status==='online').map(p=>p.id);
+    if(!cbProds.length)return;
+    ws('wss://ws-feed.exchange.coinbase.com',w=>w.send(JSON.stringify({type:'subscribe',product_ids:cbProds,channels:['ticker']})),
+      m=>{if(m.type!=='ticker')return;const c=m.product_id.split('-')[0],o={};
+        if(+m.best_bid>0&&+m.best_ask>0){o.bid=+m.best_bid;o.ask=+m.best_ask;o.bq=+m.best_bid_size;o.aq=+m.best_ask_size}
+        if(m.volume_24h&&+m.price>0)o.vol=+m.volume_24h*+m.price;setQ('coinbase',c,o)});
+    const poll=()=>cbProds.forEach((id,i)=>setTimeout(()=>fetch('https://api.exchange.coinbase.com/products/'+id+'/book?level=1').then(r=>r.json()).then(j=>{
+      if(j.bids&&j.asks&&j.bids[0]&&j.asks[0])setQ('coinbase',id.split('-')[0],{bid:+j.bids[0][0],bq:+j.bids[0][1],ask:+j.asks[0][0],aq:+j.asks[0][1]})}).catch(()=>{}),i*150));
+    poll();setInterval(poll,2000);
+  }).catch(()=>setTimeout(startCoinbase,8000));
 }
 
-/* ผลของการซื้อ q ETH ที่ X แล้วขายที่ Y ตามวิธีคิดค่าธรรมเนียมจริง:
-   Binance หักจากสินทรัพย์ที่ได้รับ (ซื้อได้ ETH น้อยลง) เว้นแต่จ่ายด้วย BNB, Coinbase หักเป็นสกุลเงิน quote */
-function unit(X,Y,q,c){
-  const ask=Q[X].ask,bid=Q[Y].bid;let cost,e;
-  if(X==='A'){if(c.bnb){cost=ask*q*(1+c.rA);e=q}else{cost=ask*q;e=q*(1-c.rA)}}else{cost=ask*q*(1+c.rB);e=q}
-  const proceeds=bid*e*(1-(Y==='A'?c.rA:c.rB)),gross=(bid-ask)*q,net=proceeds-cost;
-  return{ask,bid,cost,e,proceeds,gross,net,fee:gross-net};
+/* ---------- ตรรกะเทรด ---------- */
+/* ซื้อ q เหรียญที่ X แล้วขาย q เหรียญที่ Y ค่าธรรมเนียม Taker ทั้งสองฝั่งคิดเป็น USDT */
+function unit(c,X,Y,q,k){const ask=Q[X][c].ask,bid=Q[Y][c].bid,cost=ask*q*(1+k.fee[X]),proceeds=bid*q*(1-k.fee[Y]),gross=(bid-ask)*q,net=proceeds-cost;return{ask,bid,cost,proceeds,gross,net,fee:gross-net,pct:net/(ask*q)*100}}
+const holders=a=>EXS.filter(e=>S.bal[e].started&&(a==='USDT'||a in S.bal[e].coins));
+const held=(e,a)=>a==='USDT'?S.bal[e].usdt:S.bal[e].coins[a]||0;
+function moveTo(asset,to,why,k){
+  if(S.pend.some(p=>p.asset===asset))return false;
+  const px=asset==='USDT'?1:mid(asset);if(!px)return false;
+  let from=null;for(const e of holders(asset))if(e!==to&&(!from||held(e,asset)>held(from,asset)))from=e;
+  if(!from)return false;
+  const amt=(held(from,asset)-held(to,asset))/2,feeAmt=k.xferFee/px;
+  if(amt*px<20||amt<=feeAmt)return false;
+  if(asset==='USDT')S.bal[from].usdt-=amt;else S.bal[from].coins[asset]-=amt;
+  S.pend.push({to,asset,amt:amt-feeAmt,at:Date.now()+k.xMs});S.xfer+=k.xferFee;S.net-=k.xferFee;
+  addLog({time:Date.now(),type:'xf',label:'โยกสินทรัพย์',detail:fq(amt)+' '+asset+' '+NAME[from]+'→'+NAME[to]+' ('+why+') ถึงใน '+f(k.xMs/60000,0)+' นาที',qty:null,gross:null,cost:k.xferFee,net:-k.xferFee});
+  return true;
 }
-
-function transfer(why){
-  if(S.pend.length)return false;
-  const c=cfg(),a=S.bal.A,b=S.bal.B,m=mid(),at=Date.now()+c.xMs;let cost=0,parts=[];
-  const dE=(a.eth-b.eth)/2;
-  if(Math.abs(dE)*m>50){const fromA=dE>0,amt=Math.abs(dE),fee=fromA?c.ethFeeA:c.ethFeeB;(fromA?a:b).eth-=amt;S.pend.push({to:fromA?'B':'A',asset:'eth',amt:amt-fee,at});cost+=fee*m;parts.push(f(amt,4)+' ETH '+(fromA?'Binance→Coinbase':'Coinbase→Binance'))}
-  const dU=(a.usdt-b.usdt)/2;
-  if(Math.abs(dU)>50){const fromA=dU>0,amt=Math.abs(dU),fee=fromA?c.usdtFeeA:c.usdtFeeB+Math.min(20,amt*0.0001);(fromA?a:b).usdt-=amt;S.pend.push({to:fromA?'B':'A',asset:'usdt',amt:amt-fee,at});cost+=fee;parts.push(f(amt,0)+' USDT '+(fromA?'Binance→Coinbase':'Coinbase→Binance'))}
-  if(!parts.length)return false;
-  S.xfer+=cost;S.net-=cost;
-  addLog({time:Date.now(),type:'xf',label:'โยกสินทรัพย์',detail:parts.join(', ')+' ('+why+') ถึงใน '+f(c.xMs/60000,0)+' นาที',qty:null,gross:null,cost,net:-cost});
-  save();return true;
-}
-
-function fill(X,Y,c,need){
+function fill(c,X,Y,k,need){
   busy=false;
-  if(!sharp('A')||!sharp('B')||!running)return;
-  const ask=Q[X].ask,rX=X==='A'?(c.bnb?c.rA:0):c.rB;
-  let q=Math.min(c.size/ask,Q[X].aq,Q[Y].bq,S.bal[Y].eth,S.bal[X].usdt/(ask*(1+rX)));
-  q=Math.floor(q*1e5)/1e5;
-  if(q*ask<5)return;
-  const time=Date.now();lastTrade=time;
-  /* เช็คซ้ำ ณ ตอนคำสั่งติด: ถ้าส่วนต่างหายไปแล้ว ยกเลิกทั้งสองฝั่ง (เหมือนคำสั่ง Limit ที่ไม่ยอมรับราคาแย่กว่าที่ตั้ง) */
-  const chk=unit(X,Y,q,c),pct=chk.net/(chk.ask*q)*100;
-  if(pct<need){S.cancels++;if(time-S.lastCancel>30000){S.lastCancel=time;addLog({time,type:'miss',label:'ยกเลิก',detail:'ส่วนต่างหายก่อนคำสั่งติด (เหลือ '+sg(pct,3)+'%) ซื้อ '+NAME[X]+' @'+f(chk.ask)+' · ขาย '+NAME[Y]+' @'+f(chk.bid),qty:null,gross:null,cost:null,net:0})}return}
-  if(Math.random()<c.legFail){
-    const E=Math.random()<.5?X:Y,e=Q[E],r=E==='A'?c.rA:c.rB,fee=r*(e.ask+e.bid)*q,loss=(e.ask-e.bid)*q+fee;
-    S.bal[E].usdt-=loss;S.net-=loss;S.fees+=fee;S.legLoss+=loss;S.fails++;
-    addLog({time,type:'leg',label:'สำเร็จฝั่งเดียว',detail:(E===X?'ซื้อ':'ขาย')+'ที่ '+NAME[E]+' ติด อีกฝั่งไม่ติด → ปิดสถานะทันทีที่ '+NAME[E],qty:q,gross:null,cost:fee,net:-loss});
+  if(!sharp(X,c)||!sharp(Y,c)||!running)return;
+  const ask=Q[X][c].ask;
+  let q=Math.min(k.size/ask,Q[X][c].aq,Q[Y][c].bq,held(Y,c),S.bal[X].usdt/(ask*(1+k.fee[X])));
+  q=Math.floor(q*1e6)/1e6;if(q*ask<5)return;
+  const time=Date.now(),u=unit(c,X,Y,q,k),st=S.stats[c];coinLast[c]=time;
+  if(u.pct<need){S.cancels++;if(time-S.lastCancel>30000){S.lastCancel=time;addLog({time,type:'miss',label:'ยกเลิก',detail:c+' ส่วนต่างหายก่อนคำสั่งติด (เหลือ '+sg(u.pct,3)+'%) ซื้อ '+NAME[X]+' @'+fp(u.ask)+' · ขาย '+NAME[Y]+' @'+fp(u.bid),qty:null,gross:null,cost:null,net:0})}return}
+  if(Math.random()<k.legFail){
+    const E=Math.random()<.5?X:Y,e=Q[E][c],fee=k.fee[E]*(e.ask+e.bid)*q,loss=(e.ask-e.bid)*q+fee;
+    S.bal[E].usdt-=loss;S.net-=loss;S.fees+=fee;S.legLoss+=loss;S.fails++;st.net-=loss;
+    addLog({time,type:'leg',label:'สำเร็จฝั่งเดียว',detail:c+' '+(E===X?'ซื้อ':'ขาย')+'ที่ '+NAME[E]+' ติด อีกฝั่งไม่ติด → ปิดสถานะทันที',qty:q,coin:c,gross:null,cost:fee,net:-loss});
   }else{
-    const u=unit(X,Y,q,c);
-    S.bal[X].usdt-=u.cost;S.bal[X].eth+=u.e;S.bal[Y].eth-=u.e;S.bal[Y].usdt+=u.proceeds;
-    S.net+=u.net;S.gross+=u.gross;S.fees+=u.fee;S.n++;if(u.net>0)S.wins++;
-    addLog({time,type:'arb',label:'Teleport',detail:'ซื้อ '+NAME[X]+' @'+f(u.ask)+' · ขาย '+NAME[Y]+' @'+f(u.bid),qty:q,gross:u.gross,cost:u.fee,net:u.net});
+    S.bal[X].usdt-=u.cost;S.bal[X].coins[c]=held(X,c)+q;S.bal[Y].coins[c]-=q;S.bal[Y].usdt+=u.proceeds;
+    S.net+=u.net;S.gross+=u.gross;S.fees+=u.fee;S.n++;if(u.net>0)S.wins++;st.n++;st.net+=u.net;
+    addLog({time,type:'arb',label:'Teleport '+c,detail:'ซื้อ '+NAME[X]+' @'+fp(u.ask)+' · ขาย '+NAME[Y]+' @'+fp(u.bid),qty:q,coin:c,gross:u.gross,cost:u.fee,net:u.net});
   }
   save();
 }
-
 function evaluate(){
-  const now=Date.now(),c=cfg();
-  if(!live('A')||!live('B')){view=null;return render()}
-  if(!S.started){const m=mid();for(const k of['A','B'])S.bal[k]={usdt:500,eth:500/m};S.started=true;S.day=today();S.initVal=value();save()}
-  if(S.day!==today()){Object.assign(S,{day:today(),net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,best:null,pS:[],log:[]});S.initVal=value()}
-  S.pend=S.pend.filter(p=>{if(p.at>now)return true;S.bal[p.to][p.asset]+=p.amt;addLog({time:now,type:'xf',label:'โอนถึงแล้ว',detail:f(p.amt,p.asset==='eth'?4:2)+' '+p.asset.toUpperCase()+' เข้า '+NAME[p.to],qty:null,gross:null,cost:null,net:0});return false});
-  let best=null;
-  for(const [X,Y] of [['A','B'],['B','A']]){const u=unit(X,Y,1,c);u.X=X;u.Y=Y;u.pct=u.net/u.ask*100;if(!best||u.net>best.net)best=u}
-  if(S.best==null||best.pct>S.best){S.best=best.pct;S.bestAt=now}
-  const {X,Y,ask}=best,qWant=c.size/ask;
-  const rebal=(S.bal[Y].eth-S.bal[X].eth)>2*qWant,need=c.minEdge;
-  let status='wait';
-  if(running&&sharp('A')&&sharp('B')&&best.pct>=need){
-    const rX=X==='A'?(c.bnb?c.rA:0):c.rB,inv=Math.min(S.bal[Y].eth,S.bal[X].usdt/(ask*(1+rX))),liq=Math.min(Q[X].aq,Q[Y].bq);
-    if(inv*ask<5){status='block';
-      if(now-S.lastMiss>30000){S.lastMiss=now;S.miss++;
-        if(!(c.auto&&transfer('อัตโนมัติ')))addLog({time:now,type:'miss',label:'พลาดโอกาส',detail:'สินทรัพย์ไม่พอ: ต้องมี USDT ที่ '+NAME[X]+' และ ETH ที่ '+NAME[Y]+(S.pend.length?' (กำลังรอโอน)':''),qty:null,gross:best.gross,cost:null,net:0})}
-    }else if(liq*ask<5)status='thin';
-    else{status='go';if(!busy&&now-lastTrade>1000&&Q.A.ts>lastTrade&&Q.B.ts>lastTrade){busy=true;setTimeout(()=>fill(X,Y,c,need),c.latency)}}
+  const now=Date.now(),k=cfg();
+  if(S.day!==today()){Object.assign(S,{day:today(),net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,stats:dayStats(),pS:[],log:[]});S.base=value()}
+  /* เปิดพอร์ตเดโมของแต่ละ Exchange เมื่อมีราคาสด: 500 USDT + เหรียญรวม 500 USDT */
+  if(now-T0>6000)for(const e of EXS){const b=S.bal[e];if(b.started)continue;const L=COINS.filter(c=>ok(e,c,8000)&&mid(c)>0);if(!L.length)continue;
+    b.usdt=500;for(const c of L)b.coins[c]=500/L.length/mid(c);b.started=true;S.base+=1000;save()}
+  S.pend=S.pend.filter(p=>{if(p.at>now)return true;if(p.asset==='USDT')S.bal[p.to].usdt+=p.amt;else S.bal[p.to].coins[p.asset]=held(p.to,p.asset)+p.amt;
+    addLog({time:now,type:'xf',label:'โอนถึงแล้ว',detail:fq(p.amt)+' '+p.asset+' เข้า '+NAME[p.to],qty:null,gross:null,cost:null,net:0});return false});
+  const cands=[];top=null;
+  for(const c of COINS){
+    let best=null;
+    for(const X of EXS)for(const Y of EXS){if(X===Y||!sharp(X,c)||!sharp(Y,c))continue;const u=unit(c,X,Y,1,k);if(!best||u.pct>best.pct){best=u;best.X=X;best.Y=Y;best.c=c}}
+    const st=S.stats[c];st.cur=best;
+    if(!best)continue;
+    st.samples++;if(best.pct>0)st.hits++;if(st.best==null||best.pct>st.best)st.best=best.pct;
+    if(!top||best.pct>top.pct)top=best;
+    if(best.pct>=k.minEdge&&S.bal[best.X].started&&S.bal[best.Y].started)cands.push(best);
   }
-  view={best,need,rebal,status};
-  if(now-lastD>1000){lastD=now;S.dS.push(((Q.B.bid+Q.B.ask)/2/mid()-1)*100);if(S.dS.length>600)S.dS.shift()}
-  if(now-lastP>5000){lastP=now;S.pS.push(S.net);if(S.pS.length>2000)S.pS.shift()}
+  let status=top?'wait':'stale';
+  if(running&&cands.length){
+    cands.sort((a,b)=>b.pct-a.pct);
+    for(const o of cands){
+      const {c,X,Y,ask}=o,inv=Math.min(held(Y,c),S.bal[X].usdt/(ask*(1+k.fee[X]))),liq=Math.min(Q[X][c].aq,Q[Y][c].bq);
+      if(inv*ask<5){if(status==='wait')status='block';
+        if(now-(S.lastMiss[c]||0)>60000){S.lastMiss[c]=now;S.miss++;let moved=false;
+          if(k.auto){if(held(Y,c)*ask<5)moved=moveTo(c,Y,'อัตโนมัติ',k)||moved;if(S.bal[X].usdt<5)moved=moveTo('USDT',X,'อัตโนมัติ',k)||moved}
+          if(!moved)addLog({time:now,type:'miss',label:'พลาดโอกาส',detail:c+' '+sg(o.pct,3)+'% แต่สินทรัพย์ไม่พอ: ต้องมี USDT ที่ '+NAME[X]+' และ '+c+' ที่ '+NAME[Y],qty:null,gross:null,cost:null,net:0})}
+        continue}
+      if(liq*ask<5){if(status==='wait')status='thin';continue}
+      const last=coinLast[c]||0;
+      if(busy||now-last<1000||Q[X][c].ts<=last||Q[Y][c].ts<=last){status='go';break}
+      status='go';busy=true;setTimeout(()=>fill(c,X,Y,k,k.minEdge),k.latency);break;
+    }
+  }
+  if(S.base&&now-lastP>5000){lastP=now;S.pS.push(S.net);if(S.pS.length>2000)S.pS.shift()}
   if(now-lastSave>5000){lastSave=now;save()}
-  render();
+  render(status,k);
 }
 
+/* ---------- แสดงผล ---------- */
 function chart(cv,ys,o){
   const w=cv.clientWidth,h=cv.clientHeight,d=window.devicePixelRatio||1;
   if(cv.width!==w*d||cv.height!==h*d){cv.width=w*d;cv.height=h*d}
   const x=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),col=n=>cs.getPropertyValue(n).trim();
   x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
-  const L=56,R=8,T=8,B=8,vals=ys.concat((o.lines||[]).map(l=>l.y),[0]);
+  const L=56,R=8,T=8,B=8,vals=ys.concat([0]);
   let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<o.minSpan){const m=(hi+lo)/2;lo=m-o.minSpan/2;hi=m+o.minSpan/2}
   const pad=(hi-lo)*0.1;lo-=pad;hi+=pad;
   const X=i=>L+(w-L-R)*i/Math.max(1,ys.length-1),Y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo));
   x.font='11px '+col('--mono');x.textBaseline='middle';x.textAlign='right';
   for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);x.strokeStyle=col('--line');x.lineWidth=1;x.globalAlpha=.6;x.beginPath();x.moveTo(L,y);x.lineTo(w-R,y);x.stroke();x.globalAlpha=1;x.fillStyle=col('--mute');x.fillText(v.toFixed(o.dec),L-6,y)}
   x.strokeStyle=col('--mute');x.beginPath();x.moveTo(L,Y(0));x.lineTo(w-R,Y(0));x.stroke();
-  for(const l of (o.lines||[])){x.setLineDash([5,4]);x.strokeStyle=col(l.c);x.beginPath();x.moveTo(L,Y(l.y));x.lineTo(w-R,Y(l.y));x.stroke();x.setLineDash([])}
   if(ys.length<2)return;
   x.beginPath();ys.forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));
   x.strokeStyle=col(o.c);x.lineWidth=2;x.lineJoin='round';x.stroke();
-  if(o.fill){x.lineTo(X(ys.length-1),Y(0));x.lineTo(X(0),Y(0));x.closePath();x.globalAlpha=.14;x.fillStyle=col(o.c);x.fill();x.globalAlpha=1}
+  x.lineTo(X(ys.length-1),Y(0));x.lineTo(X(0),Y(0));x.closePath();x.globalAlpha=.14;x.fillStyle=col(o.c);x.fill();x.globalAlpha=1;
   x.beginPath();x.arc(X(ys.length-1),Y(ys[ys.length-1]),3.5,0,7);x.fillStyle=col(o.c);x.fill();
 }
-
 function setN(id,txt,c){const e=$(id);e.textContent=txt;e.className=e.className.replace(/\b(good|bad|warn)\b/g,'').trim()+(c?' '+c:'')}
-const tm=t=>new Date(t).toLocaleTimeString('th-TH',{hour12:false});
-function render(){
-  const c=cfg();
+const fv=v=>v>=1e9?f(v/1e9,2)+'B':v>=1e6?f(v/1e6,1)+'M':v>=1e3?f(v/1e3,0)+'K':f(v,0);
+function render(status,k){
   $('clock').textContent=tm(Date.now());
-  for(const k of['A','B']){
-    const ok=live(k),b=$('c'+k);b.textContent=ok?'ราคาสด':(Q[k].ts?'ข้อมูลขาด กำลังต่อใหม่':'กำลังเชื่อมต่อ');b.className='badge '+(ok?'live':Q[k].ts?'down':'');
-    if(Q[k].bid){$('bid'+k).textContent=f(Q[k].bid);$('ask'+k).textContent=f(Q[k].ask);$('bq'+k).textContent=f(Q[k].bq,3)+' ETH';$('aq'+k).textContent=f(Q[k].aq,3)+' ETH'}
-    $('vol'+k).textContent=Q[k].vol?f(Q[k].vol,0)+' ETH':'–';
-    if(S.started){$('usdt'+k).textContent=f(S.bal[k].usdt);$('eth'+k).textContent=f(S.bal[k].eth,5)}
-  }
-  const st=$('status');
-  if(!view){st.className='pill stale';st.textContent='รอข้อมูลราคาสดทั้งสองฝั่ง';return}
-  const v=view,b=v.best,val=value(),priceFx=val-S.initVal-S.net;
-  setN('kNet',sg(S.net,4)+' USDT',cls(S.net));
-  $('kNetS').textContent='ส่วนต่างรวมก่อนหักต้นทุน '+sg(S.gross,4);
+  $('exs').innerHTML=EXS.map(e=>{const n=COINS.filter(c=>ok(e,c,8000)).length,b=S.bal[e],cv=b.started?coinVal(e):0;
+    return'<div class="card"><h3>'+NAME[e]+' <span class="badge '+(n?'live':'')+'">'+(n?'ราคาสด '+n+'/'+COINS.length+' เหรียญ':'กำลังเชื่อมต่อ')+'</span></h3><div class="rows">'+
+      '<div><span class="mute">USDT (เดโม)</span><span class="num">'+(b.started?f(b.usdt):'–')+'</span></div>'+
+      '<div><span class="mute">เหรียญ (เดโม)</span><span class="num">'+(b.started?f(cv):'–')+'</span></div>'+
+      '<div><span class="mute">รวม</span><span class="num"><b>'+(b.started?f(b.usdt+cv):'–')+'</b></span></div>'+
+      '<div><span class="mute">Taker</span><span class="num">'+f(k.fee[e]*100,3)+'%</span></div></div></div>'}).join('');
+  const st=$('status');st.className='pill'+(status==='go'?' go':status==='wait'?'':status==='stale'?' stale':' block');
+  st.textContent=!running?'หยุดชั่วคราว':status==='go'?'ส่งคำสั่งสองฝั่ง':status==='block'?'มีส่วนต่างแต่ของไม่พอ':status==='thin'?'มีส่วนต่างแต่สภาพคล่องบาง':status==='stale'?'รอราคาสดอย่างน้อย 2 Exchange':'รอส่วนต่าง';
+  const rows=COINS.map(c=>{const s=S.stats[c];let vol=0;for(const e of EXS)if(Q[e][c]&&Q[e][c].vol)vol+=Q[e][c].vol;return{c,s,vol,rate:s.samples?s.hits/s.samples:0}}).sort((a,b)=>b.rate-a.rate||(b.s.best==null?-9:b.s.best)-(a.s.best==null?-9:a.s.best)||b.vol-a.vol);
+  $('scan').innerHTML=rows.map(r=>{const u=r.s.cur;return'<tr'+(u&&u.pct>=k.minEdge?' class="hot"':'')+'><td><b>'+r.c+'</b></td><td>'+(u?'ซื้อ '+NAME[u.X]+' '+fp(u.ask)+' → ขาย '+NAME[u.Y]+' '+fp(u.bid):'<span class="mute">ราคาสดไม่ครบ 2 Exchange</span>')+'</td><td class="r num '+(u?cls(u.pct):'')+'">'+(u?sg(u.pct,3)+'%':'–')+'</td><td class="r num '+(r.s.best==null?'':cls(r.s.best))+'">'+(r.s.best==null?'–':sg(r.s.best,3)+'%')+'</td><td><span class="meter"><i style="width:'+Math.min(100,r.rate*100)+'%"></i></span><span class="num">'+f(r.rate*100,2)+'%</span></td><td class="r num">'+(r.vol?fv(r.vol):'–')+'</td><td class="r num">'+r.s.n+'</td><td class="r num '+cls(r.s.net)+'">'+sg(r.s.net,4)+'</td></tr>'}).join('');
+  if(top){setN('kBest',top.c+' '+sg(top.pct,3)+'%',cls(top.pct));$('kBestS').textContent='ซื้อ '+NAME[top.X]+' → ขาย '+NAME[top.Y]+' · เกณฑ์ ≥ '+f(k.minEdge,3)+'%'}
+  if(!S.base)return;
+  const val=value(),priceFx=val-S.base-S.net;
+  setN('kNet',sg(S.net,4)+' USDT',cls(S.net));$('kNetS').textContent='ส่วนต่างรวมก่อนหักต้นทุน '+sg(S.gross,4);
   $('kN').textContent=S.n;
-  $('kNS').textContent=(S.n?'ได้กำไร '+S.wins+' รอบ':'ยังไม่มีส่วนต่างที่คุ้มต้นทุน')+(S.fails?' · สำเร็จฝั่งเดียว '+S.fails:'')+(S.miss?' · ของไม่พอ '+S.miss:'')+(S.cancels?' · ยกเลิกเพราะส่วนต่างหาย '+S.cancels:'');
-  $('kFee').textContent=f(S.fees+S.xfer,4)+' USDT';
-  $('kFeeS').textContent='ค่าเทรด '+f(S.fees,4)+' · ค่าโยก '+f(S.xfer,4);
-  setN('kBest',S.best==null?'–':sg(S.best,3)+'%',S.best==null?'':cls(S.best));
-  $('kBestS').textContent=S.best==null?'':'หลังหักค่าธรรมเนียม · เวลา '+tm(S.bestAt);
+  $('kNS').textContent=(S.n?'ได้กำไร '+S.wins+' รอบ':'ยังไม่มีส่วนต่างที่ถึงเกณฑ์')+(S.cancels?' · ยกเลิกเพราะส่วนต่างหาย '+S.cancels:'')+(S.fails?' · สำเร็จฝั่งเดียว '+S.fails:'')+(S.miss?' · ของไม่พอ '+S.miss:'');
+  $('kFee').textContent=f(S.fees+S.xfer,4)+' USDT';$('kFeeS').textContent='ค่าเทรด '+f(S.fees,4)+' · ค่าโยก '+f(S.xfer,4);
   $('kVal').textContent=f(val)+' USDT';
-  $('kValS').innerHTML='ราคา ETH ที่ถือสำรองเปลี่ยน <span class="num '+cls(priceFx)+'">'+sg(priceFx)+'</span>';
-  for(const k of['A','B']){const s=$('side'+k),buy=k===b.X,act=v.status==='go';s.textContent=act?(buy?'BUY':'SELL'):(buy?'ฝั่งถูกกว่า':'ฝั่งแพงกว่า');s.className='side'+(act?(buy?' buy':' sell'):'')}
-  $('dir').textContent='ซื้อที่ '+NAME[b.X]+' '+f(b.ask)+' · ขายที่ '+NAME[b.Y]+' '+f(b.bid)+(v.rebal?' · ทิศนี้ช่วยปรับสมดุล':'');
-  setN('eGross',sg(b.gross),cls(b.gross));$('eFee').textContent='−'+f(b.fee);setN('eNet',sg(b.net),cls(b.net));
-  $('eNeed').textContent=sg(b.pct,3)+'% / ≥ '+f(v.need,3)+'%';
-  st.className='pill'+(v.status==='go'?' go':v.status==='wait'?'':' block');
-  st.textContent=!running?'หยุดชั่วคราว':v.status==='go'?'ส่งคำสั่งสองฝั่ง':v.status==='block'?'มีส่วนต่างแต่ของไม่พอ':v.status==='thin'?'มีส่วนต่างแต่สภาพคล่องบาง':'รอส่วนต่าง';
-  const tot=S.bal.A.eth+S.bal.B.eth,sh=tot?S.bal.A.eth/tot*100:50;
-  $('shA').textContent=f(sh,0)+'%';$('shB').textContent=f(100-sh,0)+'%';$('shBar').style.width=sh+'%';
-  $('pend').textContent=S.pend.length?'กำลังโอน: '+S.pend.map(p=>f(p.amt,p.asset==='eth'?4:2)+' '+p.asset.toUpperCase()+' → '+NAME[p.to]+' ถึง '+tm(p.at)).join(' · '):'';
-  const be=(c.rA+c.rB)*100;
-  chart($('cP'),S.pS,{c:S.net>=0?'--good':'--bad',fill:true,dec:2,minSpan:0.5});
-  chart($('cD'),S.dS,{c:'--accent',dec:3,minSpan:be*2.4,lines:[{y:be,c:'--warn'},{y:-be,c:'--warn'}]});
-  $('log').innerHTML=S.log.slice(0,100).map(e=>'<tr><td class="num">'+tm(e.time)+'</td><td><span class="tag '+e.type+'">'+e.label+'</span></td><td>'+e.detail+'</td><td class="r num">'+(e.qty==null?'':f(e.qty,5)+' ETH')+'</td><td class="r num">'+(e.gross==null?'':sg(e.gross,4))+'</td><td class="r num">'+(e.cost==null?'':f(e.cost,4))+'</td><td class="r num '+cls(e.net)+'">'+sg(e.net,4)+'</td></tr>').join('')||'<tr><td colspan="7" class="mute">ยังไม่มีรายการ ระบบจะส่งคำสั่งเมื่อส่วนต่างสุทธิถึงเกณฑ์</td></tr>';
+  $('kValS').innerHTML='ราคาเหรียญที่ถือสำรองเปลี่ยน <span class="num '+cls(priceFx)+'">'+sg(priceFx)+'</span>';
+  $('holdH').innerHTML='<tr><th>สินทรัพย์</th>'+EXS.map(e=>'<th class="r">'+NAME[e]+'</th>').join('')+'</tr>';
+  $('hold').innerHTML=['USDT'].concat(COINS).map(a=>'<tr><td>'+a+'</td>'+EXS.map(e=>{const b=S.bal[e];if(!b.started||(a!=='USDT'&&!(a in b.coins)))return'<td class="r mute">–</td>';return'<td class="r num">'+f(a==='USDT'?b.usdt:b.coins[a]*mid(a))+'</td>'}).join('')+'</tr>').join('');
+  $('pend').textContent=S.pend.length?'กำลังโอน: '+S.pend.map(p=>fq(p.amt)+' '+p.asset+' → '+NAME[p.to]+' ถึง '+tm(p.at)).join(' · '):'';
+  chart($('cP'),S.pS,{c:S.net>=0?'--good':'--bad',dec:2,minSpan:0.5});
+  $('log').innerHTML=S.log.slice(0,100).map(e=>'<tr><td class="num">'+tm(e.time)+'</td><td><span class="tag '+e.type+'">'+e.label+'</span></td><td>'+e.detail+'</td><td class="r num">'+(e.qty==null?'':fq(e.qty)+' '+(e.coin||''))+'</td><td class="r num">'+(e.gross==null?'':sg(e.gross,4))+'</td><td class="r num">'+(e.cost==null?'':f(e.cost,4))+'</td><td class="r num '+cls(e.net)+'">'+sg(e.net,4)+'</td></tr>').join('')||'<tr><td colspan="7" class="mute">ยังไม่มีรายการ ระบบจะส่งคำสั่งเมื่อมีคู่ที่ส่วนต่างสุทธิถึงเกณฑ์</td></tr>';
 }
 
 $('run').onclick=()=>{running=!running;$('run').textContent=running?'หยุดชั่วคราว':'เดินต่อ'};
 let armed=0;
 $('reset').onclick=()=>{const b=$('reset');if(Date.now()-armed<4000){S=fresh();save();b.textContent='เริ่มพอร์ตใหม่';armed=0}else{armed=Date.now();b.textContent='กดอีกครั้งเพื่อยืนยัน';setTimeout(()=>{b.textContent='เริ่มพอร์ตใหม่'},4000)}};
-$('xfer').onclick=()=>{if(!S.started)return;if(!transfer('สั่งเอง'))addLog({time:Date.now(),type:'miss',label:'ไม่ได้โยก',detail:S.pend.length?'มีรายการโอนค้างอยู่':'สองฝั่งสมดุลอยู่แล้ว',qty:null,gross:null,cost:null,net:0});render()};
-$('prod').onchange=()=>{prod=$('prod').value;$('prodLbl').textContent=prod.replace('-','/');Q.B={ts:0};S.dS=[];try{wsB.close()}catch(e){connB()}};
-window.addEventListener('resize',render);
+$('xfer').onclick=()=>{if(!S.base)return;const k=cfg();let n=0;
+  for(const a of ['USDT'].concat(COINS)){const hs=holders(a);if(hs.length<2)continue;let lo=hs[0];for(const e of hs)if(held(e,a)<held(lo,a))lo=e;if(moveTo(a,lo,'สั่งเอง',k))n++}
+  if(!n)addLog({time:Date.now(),type:'miss',label:'ไม่ได้โยก',detail:'ส่วนต่างยอดระหว่าง Exchange ยังน้อยกว่า 40 USDT หรือมีรายการโอนค้างอยู่',qty:null,gross:null,cost:null,net:0});save()};
 window.addEventListener('beforeunload',save);
-load();connA();connB();pollB();setInterval(pollB,1000);setInterval(evaluate,250);render();
+load();startBinance();startOKX();startBybit();startCoinbase();setInterval(evaluate,500);evaluate();
 </script>
 </body>
 </html>
