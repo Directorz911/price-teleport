@@ -162,7 +162,7 @@ const tm=t=>new Date(t).toLocaleTimeString('th-TH',{hour12:false});
 const nv=(id,min=0)=>Math.max(min,+$(id).value||0);
 const cfg=()=>{const fee={};for(const e of EXS)fee[e]=nv('fee_'+e)/100;return{fee,size:nv('size',5),minEdge:nv('minEdge'),latency:nv('latency'),legFail:Math.min(50,nv('legFail'))/100,xMs:nv('xMin')*60000,xferFee:nv('xferFee'),auto:$('auto').checked}};
 const Q={};for(const e of EXS)Q[e]={};
-let S,running=true,busy=false,lastSave=0,lastP=0,best1=null;const coinLast={};
+let S,running=true,busy=false,lastSave=0,lastP=0,best1=null;const coinLast={},lastThin={};
 
 const dayStats=()=>{const o={};for(const c of COINS)o[c]={samples:0,hits:0,best:null,n:0,net:0};return o};
 function fresh(){const bal={};for(const e of EXS)bal[e]={started:false,usdt:0,coins:{}};return{day:today(),bal,base:0,net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,lastCancel:0,lastMiss:{},stats:dayStats(),px:{},log:[],pS:[],pend:[]}}
@@ -254,7 +254,7 @@ function fill(c,X,Y,k,need){
 }
 function evaluate(){
   const now=Date.now(),k=cfg();
-  if(S.day!==today()){Object.assign(S,{day:today(),net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,stats:dayStats(),pS:[],log:[]});S.base=value()}
+  if(S.day!==today()){Object.assign(S,{day:today(),net:0,gross:0,fees:0,xfer:0,legLoss:0,n:0,wins:0,fails:0,miss:0,cancels:0,thin:0,stats:dayStats(),pS:[],log:[]});S.base=value()}
   /* เปิดพอร์ตเดโมของแต่ละ Exchange เมื่อมีราคาสด: 500 USDT + เหรียญรวม 500 USDT */
   if(now-T0>6000)for(const e of EXS){const b=S.bal[e];if(b.started)continue;const L=COINS.filter(c=>ok(e,c,8000)&&mid(c)>0);if(!L.length)continue;
     b.usdt=500;for(const c of L)b.coins[c]=500/L.length/mid(c);b.started=true;S.base+=1000;save()}
@@ -280,7 +280,7 @@ function evaluate(){
           if(k.auto){if(held(Y,c)*ask<5)moved=moveTo(c,Y,'อัตโนมัติ',k)||moved;if(S.bal[X].usdt<5)moved=moveTo('USDT',X,'อัตโนมัติ',k)||moved}
           if(!moved)addLog({time:now,type:'miss',label:'พลาดโอกาส',detail:c+' '+sg(o.pct,3)+'% แต่สินทรัพย์ไม่พอ: ต้องมี USDT ที่ '+NAME[X]+' และ '+c+' ที่ '+NAME[Y],qty:null,gross:null,cost:null,net:0})}
         continue}
-      if(liq*ask<5){if(status==='wait')status='thin';continue}
+      if(liq*ask<5){if(status==='wait')status='thin';if(now-(lastThin[c]||0)>20000){lastThin[c]=now;S.thin=(S.thin||0)+1;addLog({time:now,type:'miss',label:'ข้าม',detail:c+' '+sg(o.pct,3)+'% ซื้อ '+NAME[X]+' @'+fp(ask)+' → ขาย '+NAME[Y]+' @'+fp(o.bid)+' แต่ของที่ราคานั้นมีแค่ '+f(liq*ask,2)+' USDT',qty:null,gross:null,cost:null,net:0})}continue}
       const last=coinLast[c]||0;
       if(busy||now-last<1000||Q[X][c].ts<=last||Q[Y][c].ts<=last){status='go';break}
       status='go';busy=true;setTimeout(()=>fill(c,X,Y,k,k.minEdge),k.latency);break;
@@ -329,7 +329,7 @@ function render(status,k){
   const val=value(),priceFx=val-S.base-S.net;
   setN('kNet',sg(S.net,4)+' USDT',cls(S.net));$('kNetS').textContent='ส่วนต่างรวมก่อนหักต้นทุน '+sg(S.gross,4);
   $('kN').textContent=S.n;
-  $('kNS').textContent=(S.n?'ได้กำไร '+S.wins+' รอบ':'ยังไม่มีส่วนต่างที่ถึงเกณฑ์')+(S.cancels?' · ยกเลิกเพราะส่วนต่างหาย '+S.cancels:'')+(S.fails?' · สำเร็จฝั่งเดียว '+S.fails:'')+(S.miss?' · ของไม่พอ '+S.miss:'');
+  $('kNS').textContent=(S.n?'ได้กำไร '+S.wins+' รอบ':'ยังไม่มีส่วนต่างที่ถึงเกณฑ์')+(S.cancels?' · ยกเลิกเพราะส่วนต่างหาย '+S.cancels:'')+(S.fails?' · สำเร็จฝั่งเดียว '+S.fails:'')+(S.miss?' · ของไม่พอ '+S.miss:'')+(S.thin?' · ข้ามเพราะของที่ราคานั้นน้อย '+S.thin:'');
   $('kFee').textContent=f(S.fees+S.xfer,4)+' USDT';$('kFeeS').textContent='ค่าเทรด '+f(S.fees,4)+' · ค่าโยก '+f(S.xfer,4);
   $('kVal').textContent=f(val)+' USDT';
   $('kValS').innerHTML='ราคาเหรียญที่ถือสำรองเปลี่ยน <span class="num '+cls(priceFx)+'">'+sg(priceFx)+'</span>';
